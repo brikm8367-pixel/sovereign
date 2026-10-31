@@ -317,10 +317,7 @@ export default function ChatPage() {
 
         if (isEncryptedMessage(msg.content)) {
           try {
-            const r = await Promise.race([
-              decryptFromSender(msg.content, msg.sender_id, user.id),
-              new Promise<string>((resolve) => setTimeout(() => resolve('🔒'), 500))
-            ]);
+            const r = await decryptFromSender(msg.content, msg.sender_id, user.id);
             if (r === '🔒') {
               return { ...msg, content: '🔒', _decryptionFailed: true };
             }
