@@ -179,6 +179,7 @@ export default function Dashboard() {
   const resolveDisplayContent = useCallback(async (
     msgContent: string,
     senderId: string,
+    receiverId: string,
     messageId: string,
     currentUserId: string,
     managedCelebrityId: string | null
@@ -194,6 +195,13 @@ export default function Dashboard() {
         if (ownPlaintext) {
           decryptedCacheRef.current.set(messageId, ownPlaintext);
           return ownPlaintext;
+        }
+        if (receiverId) {
+          const decrypted = await decryptFromSender(msgContent, receiverId, currentUserId);
+          if (decrypted.success && decrypted.plaintext) {
+            decryptedCacheRef.current.set(messageId, decrypted.plaintext);
+            return decrypted.plaintext;
+          }
         }
       }
       const decrypted = await decryptFromSender(msgContent, senderId, currentUserId);
@@ -213,7 +221,7 @@ export default function Dashboard() {
     }
     const timeoutId = setTimeout(() => {
       retryTimeoutsRef.current.delete(timeoutId);
-      resolveDisplayContent(msgContent, senderId, messageId, currentUserId, managedCelebrityId).then(fresh => {
+      resolveDisplayContent(msgContent, senderId, receiverId, messageId, currentUserId, managedCelebrityId).then(fresh => {
         if (fresh && fresh !== '...' && fresh !== '🔒') {
           decryptedCacheRef.current.set(messageId, fresh);
           setConversations(prev => prev.map(c => c.last_message === '...' ? { ...c, last_message: fresh } : c));
@@ -289,7 +297,7 @@ export default function Dashboard() {
       const resolvedMap = new Map<string, string>();
       await Promise.all(messages.map(async (msg) => {
         const r = await Promise.race([
-          resolveDisplayContent(msg.content || '', msg.sender_id, msg.id, currentUserId, celebId || null),
+          resolveDisplayContent(msg.content || '', msg.sender_id, msg.receiver_id, msg.id, currentUserId, celebId || null),
           new Promise<string>((resolve) => setTimeout(() => resolve('🔒'), 500))
         ]);
         resolvedMap.set(msg.id, r);
@@ -611,7 +619,7 @@ export default function Dashboard() {
           const otherUserId = newMessage.sender_id === currentUserId ? newMessage.receiver_id : newMessage.sender_id;
           if (!otherUserId) return;
           const convId = newMessage.deal_id || otherUserId;
-          resolveDisplayContent(newMessage.content || '', newMessage.sender_id, newMessage.id, currentUserId, managedCelebrityId || null).then(resolved => {
+          resolveDisplayContent(newMessage.content || '', newMessage.sender_id, newMessage.receiver_id, newMessage.id, currentUserId, managedCelebrityId || null).then(resolved => {
             setConversations(prev => {
               const existingIndex = prev.findIndex(c => c.id === convId);
               if (existingIndex === -1) {
