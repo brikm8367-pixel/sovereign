@@ -42,6 +42,7 @@ interface Message {
   sender_role?: string | null;
   managed_celebrity_id?: string | null;
   _decryptionFailed?: boolean;
+  sender_account_type?: string | null;
 }
 
 interface Deal {
@@ -300,6 +301,24 @@ export default function ChatPage() {
       }
 
       const { data, error } = await query.order('created_at', { ascending: true }).limit(100);
+
+      // Enrich messages with sender_account_type from profiles
+      if (data && data.length > 0) {
+        const uniqueSenderIds = [...new Set(data.map((msg: Message) => msg.sender_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, account_type')
+          .in('id', uniqueSenderIds);
+        const accountTypeMap = new Map<string, string>();
+        if (profiles) {
+          profiles.forEach((p: { id: string; account_type: string | null }) => {
+            accountTypeMap.set(p.id, p.account_type || 'company');
+          });
+        }
+        data.forEach((msg: Message) => {
+          msg.sender_account_type = accountTypeMap.get(msg.sender_id) || null;
+        });
+      }
 
       if (error) throw error;
 
@@ -1182,16 +1201,23 @@ export default function ChatPage() {
                           </div>
                         )}
 
-                        {/* Agent badge for messages from managers */}
-                        {!isMine && isFromManager && !isAgentDecision && !isOfferAccepted && (
+                        {/* Unified sender badge for non-mine messages */}
+                        {!isMine && !isAgentDecision && !isOfferAccepted && (
                           <div className="mb-1.5 flex items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
-                              <ShieldCheck className="h-2.5 w-2.5" />
-                              {t.dashboard.authorizedAgent}
-                            </span>
-                            {managedCelebrityName && (
-                              <span className="text-[10px] text-muted-foreground">
-                                {t.dashboard.represents} {managedCelebrityName}
+                            {msg.sender_account_type === 'manager' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                <ShieldCheck className="h-2.5 w-2.5" />
+                                {tLocal(`رسالة من: ${managedCelebrityName || 'وكيل'}`, `Message from: ${managedCelebrityName || 'Agent'}`)}
+                              </span>
+                            ) : msg.sender_account_type === 'celebrity' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                <User className="h-2.5 w-2.5" />
+                                {tLocal('رسالة من: موهبة', 'Message from: Talent')}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                <Building2 className="h-2.5 w-2.5" />
+                                {tLocal('رسالة من: شركة', 'Message from: Company')}
                               </span>
                             )}
                           </div>
