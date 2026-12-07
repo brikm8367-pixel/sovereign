@@ -567,3 +567,468 @@ export default function Dashboard() {
       } else {
         toast.success(isRTL ? 'تم إرسال السؤال' : 'Question sent');
       }
+      setAskTalentDeal(null);
+      setAskTalentQuestion('');
+      await fetchConversations();
+    } catch (error: any) {
+      console.error('Error sending question:', error);
+      toast.error(t.dashboard.questionFailed + ': ' + (error.message || ''));
+    } finally {
+      setIsSubmittingAsk(false);
+    }
+  };
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    Promise.all([fetchPendingDeals(), fetchConversations()]);
+    const subscription = supabase
+      .channel('dashboard-changes')
+      .on('postgres_changes', 
+        { event: 'INSERT', schema: 'public', table: 'deal_cards' },
+        (payload) => {
+          const newDeal = payload.new as Deal;
+          setPendingDeals(prev => [newDeal, ...prev]);
+          document.title = `🔔 ${isRTL ? 'عرض جديد' : 'New Offer'} - ${isRTL ? 'مباشر' : 'Directly'}`;
+          toast.info(tLocal('عرض جديد', 'New offer'));
+          fetchPendingDeals();
+        }
+      )
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'deal_cards', filter: `status=eq.pending` },
+        () => {
+          fetchPendingDeals();
+        }
+      )
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        (payload) => {
+          const newMessage = payload.new as Message;
+          if (!newMessage || newMessage.category !== 'work') return;
+          const currentUserId = user?.id;
+          if (!currentUserId) return;
+          const isAgentDecision = typeof newMessage.content === 'string' && newMessage.content.startsWith('{"type":"agent_decision"');
+          if (isAgentDecision && newMessage.receiver_id === currentUserId) {
+            toast.info(tLocal('قرار من وكيلك', 'Decision from your agent'));
+            try {
+              import('@/utils/sounds').then(({ resumeAudioContext }) => {
+                resumeAudioContext();
+              }).catch(() => {});
+            } catch (e) {}
+            document.title = `🔔 ${tLocal('قرار وكيلك', 'Agent Decision')} - ${isRTL ? 'مباشر' : 'Directly'}`;
+          }
+          const otherUserId = newMessage.sender_id === currentUserId ? newMessage.receiver_id : newMessage.sender_id;
+          if (!otherUserId) return;
+          const convId = newMessage.deal_id || otherUserId;
+          resolveDisplayContent(newMessage.content || '', newMessage.sender_id, newMessage.receiver_id, newMessage.id, currentUserId, managedCelebrityId || null).then(resolved => {
+            setConversations(prev => {
+              const existingIndex = prev.findIndex(c => c.id === convId);
+              if (existingIndex === -1) {
+                const newConv: Conversation = {
+                  id: convId,
+                  user_id: otherUserId,
+                  display_name: 'مستخدم',
+                  username: '',
+                  avatar_url: null,
+                  last_message: resolved,
+                  last_message_time: newMessage.created_at,
+                  unread_count: (!newMessage.is_read && newMessage.receiver_id === currentUserId) ? 1 : 0,
+                  deal_id: newMessage.deal_id || null,
+                  category: newMessage.category || 'work',
+                  sender_role: newMessage.sender_role || null,
+                  deal_status: newMessage.deal_status || null
+                };
+                return [newConv, ...prev].sort((a, b) => new Date(b.last_message_time).getTime() - new Date(a.last_message_time).getTime());
+              }
+              const updated = [...prev];
+              const conv = { ...updated[existingIndex] };
+              if (new Date(newMessage.created_at) > new Date(conv.last_message_time)) {
+                conv.last_message = resolved;
+                conv.last_message_time = newMessage.created_at;
+                conv.sender_role = newMessage.sender_role || null;
+                conv.deal_status = newMessage.deal_status || null;
+              }
+              if (!newMessage.is_read && newMessage.receiver_id === currentUserId) {
+                conv.unread_count += 1;
+              }
+              updated[existingIndex] = conv;
+              return updated.sort((a, b) => new Date(b.last_message_time).getTime() - new Date(a.last_message_time).getTime());
+            });
+          });
+          if (newMessage.sender_id !== currentUserId && !isAgentDecision) {
+            const preview = newMessage.content?.substring(0, 40) || '';
+            toast.success(`${tLocal('رسالة جديدة', 'New message')}: ${preview}...`);
+            document.title = `💬 ${tLocal('رسالة جديدة', 'New Message')} - ${isRTL ? 'مباشر' : 'Directly'}`;
+            try {
+              import('@/utils/sounds').then(({ resumeAudioContext }) => {
+                resumeAudioContext();
+              }).catch(() => {});
+            } catch (e) {}
+          }
+          fetchConversations();
+        }
+      )
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages' },
+        (payload) => {
+          const updatedMessage = payload.new as Message;
+          if (!updatedMessage || updatedMessage.category !== 'work') return;
+          const currentUserId = user?.id;
+          if (!currentUserId) return;
+          const otherUserId = updatedMessage.sender_id === currentUserId ? updatedMessage.receiver_id : updatedMessage.sender_id;
+          if (!otherUserId) return;
+          const convId = updatedMessage.deal_id || otherUserId;
+          setConversations(prev => {
+            const existingIndex = prev.findIndex(c => c.id === convId);
+            if (existingIndex === -1) {
+              if (fetchConversationsTimeoutRef.current) clearTimeout(fetchConversationsTimeoutRef.current);
+              fetchConversationsTimeoutRef.current = setTimeout(() => { fetchConversations(); }, 500);
+              return prev;
+            }
+            const updated = [...prev];
+            const conv = { ...updated[existingIndex] };
+            if (new Date(updatedMessage.created_at) > new Date(conv.last_message_time)) {
+              if (fetchConversationsTimeoutRef.current) clearTimeout(fetchConversationsTimeoutRef.current);
+              fetchConversationsTimeoutRef.current = setTimeout(() => { fetchConversations(); }, 500);
+              return prev;
+            }
+            if (updatedMessage.is_read && updatedMessage.receiver_id === currentUserId) {
+              if (fetchConversationsTimeoutRef.current) clearTimeout(fetchConversationsTimeoutRef.current);
+              fetchConversationsTimeoutRef.current = setTimeout(() => { fetchConversations(); }, 500);
+              return prev;
+            }
+            updated[existingIndex] = conv;
+            return updated.sort((a, b) => new Date(b.last_message_time).getTime() - new Date(a.last_message_time).getTime());
+          });
+        }
+      )
+      .subscribe();
+    return () => {
+      isMountedRef.current = false;
+      if (fetchConversationsTimeoutRef.current) clearTimeout(fetchConversationsTimeoutRef.current);
+      retryTimeoutsRef.current.forEach(timeoutId => clearTimeout(timeoutId));
+      retryTimeoutsRef.current.clear();
+      subscription.unsubscribe();
+    };
+  }, [user, authLoading, managedCelebrityId, fetchPendingDeals, fetchConversations, isRTL]);
+
+  useEffect(() => {
+    const handleFocus = () => {
+      if (isMountedRef.current && user) {
+        fetchPendingDeals();
+        fetchConversations();
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [user, fetchPendingDeals, fetchConversations]);
+
+  const memoizedConversations = useMemo(() => conversations, [conversations]);
+
+  const getStatusConfig = (status: string) => {
+    switch (status) {
+      case 'accepted':
+        return {
+          label: t.dashboard.status.accepted,
+          icon: CheckCheck,
+          bg: 'bg-green-50 dark:bg-green-900/20',
+          border: 'border-green-200 dark:border-green-800',
+          text: 'text-green-700 dark:text-green-400',
+          buttonBg: 'bg-green-600 hover:bg-green-700',
+          buttonText: t.dashboard.status.openChat,
+          showButton: true
+        };
+      case 'declined':
+        return {
+          label: t.dashboard.status.declined,
+          icon: XCircle,
+          bg: 'bg-red-50 dark:bg-red-900/20',
+          border: 'border-red-200 dark:border-red-800',
+          text: 'text-red-700 dark:text-red-400',
+          buttonBg: '',
+          buttonText: '',
+          showButton: false
+        };
+      case 'pending':
+      default:
+        return {
+          label: t.dashboard.status.pending,
+          icon: Clock,
+          bg: 'bg-blue-50 dark:bg-blue-900/20',
+          border: 'border-blue-200 dark:border-blue-800',
+          text: 'text-blue-700 dark:text-blue-400',
+          buttonBg: '',
+          buttonText: '',
+          showButton: false
+        };
+    }
+  };
+
+  const tLocal = (ar: string, en: string) => isRTL ? ar : en;
+
+  return (
+    <div className="min-h-screen bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
+      <header className="fixed top-0 right-0 left-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border safe-area-inset-top">
+        <div className="max-w-lg mx-auto flex h-14 items-center justify-between px-4">
+          <div className="flex items-center gap-2">
+            <h1 className="font-bold text-lg">
+              {roleRef.current === 'manager' ? t.dashboard.agentDashboard : t.dashboard.home}
+            </h1>
+            {roleRef.current === 'manager' && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
+                <ShieldCheck className="h-3 w-3" />
+                {tLocal('وكيل', 'Agent')}
+              </span>
+            )}
+            {unreadTotal > 0 && (
+              <span className="bg-red-500 text-white text-xs rounded-full px-2 py-0.5 font-medium">
+                {unreadTotal > 99 ? '99+' : unreadTotal}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-11 w-11 rounded-xl touch-feedback">
+              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => navigate('/profile')} className="h-11 w-11 rounded-xl touch-feedback">
+              <User className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-lg mx-auto pt-16 pb-20 px-4 space-y-6">
+        {roleRef.current === 'manager' && managedCelebrities.length > 0 && (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider px-1">
+              {tLocal('المشاهير الذين تديرهم', 'Celebrities you manage')}
+            </p>
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-2">
+              {managedCelebrities.map((celeb) => (
+                <button
+                  key={celeb.id}
+                  onClick={() => !switching && switchCelebrity(celeb.id)}
+                  disabled={switching}
+                  className={cn(
+                    'flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all shrink-0 touch-feedback',
+                    celeb.id === managedCelebrityId
+                      ? 'bg-primary/10 border border-primary/20'
+                      : 'bg-card border border-border/50',
+                    switching && 'opacity-50'
+                  )}
+                >
+                  <Avatar className="h-10 w-10 ring-2 ring-primary/10">
+                    <AvatarImage src={celeb.avatar_url || undefined} />
+                    <AvatarFallback className="bg-primary/10 text-primary text-sm">
+                      {(celeb.display_name || celeb.username || '?')[0].toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-[10px] font-medium truncate max-w-[60px]">
+                    {celeb.display_name || celeb.username}
+                  </span>
+                  {switching && celeb.id === managedCelebrityId && (
+                    <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                  )}
+                </button>
+              ))}
+            </div>
+            {managedCelebrityId && (
+              <div className="bg-primary/5 border border-primary/10 rounded-xl p-3">
+                <p className="text-sm font-medium text-primary flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4" />
+                  {tLocal('أنت تدير عروض', 'You manage offers for')} {managedCelebrities.find(c => c.id === managedCelebrityId)?.display_name || tLocal('الموهبة', 'Talent')}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {roleRef.current === 'manager' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-base flex items-center gap-2">
+                <Briefcase className="h-4 w-4 text-primary" />
+                {t.dashboard.pendingOffers}
+                {pendingDeals.length > 0 && (
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                    {pendingDeals.length}
+                  </span>
+                )}
+              </h2>
+            </div>
+
+            {isLoadingDeals ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : pendingDeals.length === 0 ? (
+              <div className="p-4 bg-card rounded-2xl border border-border text-center">
+                <p className="text-sm text-muted-foreground">
+                  {managedCelebrityId ? t.dashboard.noPendingOffers : t.dashboard.selectTalent}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {pendingDeals.map((deal) => (
+                  <div key={deal.id} className="bg-card rounded-2xl border border-border p-4 space-y-3">
+                    {managedCelebrityId && (
+                      <div className="flex items-center gap-2 mb-2">
+                        <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+                          {tLocal('الموهبة', 'Talent')}
+                        </p>
+                        <p className="font-semibold text-base text-foreground">
+                          {managedCelebrities.find(c => c.id === managedCelebrityId)?.display_name || tLocal('الموهبة', 'Talent')}
+                        </p>
+                      </div>
+                    )}
+                    <DealCardInline 
+                      dealId={deal.id} 
+                      isRTL={isRTL} 
+                      onToggleDetails={() => setShowDealDetails(prev => ({ ...prev, [deal.id]: !prev[deal.id] }))}
+                      showDetails={showDealDetails[deal.id] || false}
+                      showStatusBadge={false}
+                    />
+                    
+                    {managedCelebrityId && (
+                      <div className="flex items-center gap-2 pt-3 border-t border-border">
+                        <Button
+                          onClick={() => handleInterested(deal.id)}
+                          disabled={isProcessing}
+                          className="flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold touch-feedback"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5 mr-1" />
+                          {tLocal('بدء التفاوض', 'Start Negotiation')}
+                        </Button>
+                        <Button
+                          onClick={() => handleReject(deal.id)}
+                          disabled={isProcessing}
+                          variant="outline"
+                          className="flex-1 h-11 rounded-xl border-red-300 text-red-600 hover:bg-red-50 text-xs font-semibold touch-feedback"
+                        >
+                          <X className="h-3.5 w-3.5 mr-1" />
+                          {t.dashboard.reject}
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            setSelectedDealForQuestion(deal);
+                            setShowDealQuestion(deal.id);
+                          }}
+                          disabled={isProcessing}
+                          variant="outline"
+                          className="flex-1 h-11 rounded-xl border-blue-300 text-blue-600 hover:bg-blue-50 text-xs font-semibold touch-feedback"
+                        >
+                          <MessageSquare className="h-3.5 w-3.5 mr-1" />
+                          {t.dashboard.askTalent}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-base flex items-center gap-2">
+              <MessageCircle className="h-4 w-4 text-primary" />
+              {t.dashboard.conversations}
+            </h2>
+          </div>
+
+          <InboxSection
+            conversations={memoizedConversations}
+            isLoading={isLoadingMessages}
+            onConversationClick={(conv) => {
+              if (conv.deal_id) {
+                navigate(`/chat/${conv.user_id}?dealId=${conv.deal_id}`);
+              } else {
+                navigate(`/chat/${conv.user_id}`);
+              }
+            }}
+          />
+        </div>
+      </main>
+
+      {askTalentDeal && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+          <div className="bg-card rounded-t-2xl max-w-lg w-full max-h-[80vh] p-4 space-y-4 animate-slide-up">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-base">
+                {t.dashboard.questionForTalent} {askTalentDeal.company_name}
+              </h3>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setAskTalentDeal(null);
+                  setAskTalentQuestion('');
+                }}
+                className="h-10 w-10 rounded-full touch-feedback"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="p-3 bg-muted/30 rounded-xl text-xs text-muted-foreground">
+                <p className="font-medium text-foreground mb-1">{t.dashboard.dealDetails}</p>
+                <p>{askTalentDeal.company_name} · {askTalentDeal.deal_type}</p>
+                <p className="text-[11px] mt-0.5">{askTalentDeal.budget_range}</p>
+              </div>
+
+              <Textarea
+                value={askTalentQuestion}
+                onChange={(e) => setAskTalentQuestion(e.target.value)}
+                placeholder={t.dashboard.writeQuestion}
+                className="min-h-[100px] rounded-xl resize-none"
+                disabled={isSubmittingAsk}
+              />
+
+              <Button
+                onClick={handleAskTalentSubmit}
+                disabled={isSubmittingAsk || !askTalentQuestion.trim()}
+                className="w-full h-12 rounded-xl touch-feedback"
+              >
+                {isSubmittingAsk ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <>
+                    <Send className="h-4 w-4 mr-2" />
+                    {t.dashboard.sendQuestion}
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDealQuestion && selectedDealForQuestion && (
+        <MessageComposer
+          isOpen={true}
+          onClose={() => {
+            setShowDealQuestion(null);
+            setSelectedDealForQuestion(null);
+          }}
+          recipient={{
+            id: selectedDealForQuestion.celebrity_id,
+            username: null,
+            display_name: selectedDealForQuestion.company_name,
+            avatar_url: null,
+          }}
+          dealId={selectedDealForQuestion.id}
+          dealTitle={selectedDealForQuestion.company_name}
+          onMessageSent={() => {
+            setShowDealQuestion(null);
+            setSelectedDealForQuestion(null);
+            fetchConversations();
+          }}
+        />
+      )}
+
+      <BottomNavigation />
+    </div>
+  );
+}
