@@ -316,7 +316,11 @@ export default function ChatPage() {
 
         if (isEncryptedMessage(msg.content)) {
           try {
-            const r = await decryptFromSender(msg.content, msg.sender_id, user.id);
+            let r = await decryptFromSender(msg.content, msg.sender_id, user.id);
+            // Fallback for own messages: try receiver_id if sender_id didn't work
+            if (!r.success && msg.receiver_id && msg.receiver_id !== msg.sender_id) {
+              r = await decryptFromSender(msg.content, msg.receiver_id, user.id);
+            }
             // r is the decryptFromSender result object
             if (r && typeof r === 'object' && r.success && r.plaintext) {
               return { ...msg, content: r.plaintext };
