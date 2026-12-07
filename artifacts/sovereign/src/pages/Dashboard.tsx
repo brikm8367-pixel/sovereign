@@ -196,7 +196,7 @@ export default function Dashboard() {
           decryptedCacheRef.current.set(messageId, ownPlaintext);
           return ownPlaintext;
         }
-        if (receiverId) {
+        if (senderId === currentUserId && receiverId) {
           const decrypted = await decryptFromSender(msgContent, receiverId, currentUserId);
           if (decrypted.success && decrypted.plaintext) {
             decryptedCacheRef.current.set(messageId, decrypted.plaintext);
