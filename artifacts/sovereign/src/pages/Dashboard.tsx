@@ -1020,11 +1020,7 @@ export default function Dashboard() {
           }}
           dealId={selectedDealForQuestion.id}
           dealTitle={selectedDealForQuestion.company_name}
-          onMessageSent={() => {
-            setShowDealQuestion(null);
-            setSelectedDealForQuestion(null);
-            fetchConversations();
-          }}
+          onMessageSent={() => { fetchConversations(); }}
         />
       )}
 
