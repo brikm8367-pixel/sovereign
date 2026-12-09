@@ -1037,11 +1037,13 @@ console.log('[DIAG] 1b. recipientE2EReady:', recipientE2EReady, 'userId:', userI
                 </div>
                 <p className="text-muted-foreground text-base">{t.dashboard.noMessages}</p>
                 <p className="text-sm text-muted-foreground/70 mt-1">{t.dashboard.startConversation}</p>
-              </div>
+                           </div>
             )}
 
             {messages.map((msg, i) => {
-              // FIX: isMine check - only check msg.sender_id === user.id (no managedCelebrityId condition)
+                            console.log('[DIAG] rendering message:', msg.id, 'content:', JSON.stringify(msg.content), 'length:', msg.content?.length);
+              // FIX: isMine check - only
+              //  check msg.sender_id === user.id (no managedCelebrityId condition)
               const isMine = msg.sender_id === user?.id;
               const showDateSep = i === 0 || formatDate(msg.created_at) !== formatDate(messages[i - 1]?.created_at);
 
