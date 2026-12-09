@@ -590,14 +590,14 @@ export default function ChatPage() {
   const handleSend = async (text: string, voiceUrl?: string) => {
     console.log('[DIAG] handleSend called with text:', JSON.stringify(text), 'length:', text.length, 'charCodes:', [...text].map(c => c.charCodeAt(0)));
     if (!user || !userId || (!text.trim() && !voiceUrl && !mediaPreview)) return;
-
+console.log('[DIAG] 1. passed early return check');
     // Guard: manager must have a managed celebrity selected
     if (role === 'manager' && !managedCelebrityId) {
       toast.error(t.dashboard.selectTalent);
       setIsSending(false);
       return;
     }
-
+console.log('[DIAG] 1b. recipientE2EReady:', recipientE2EReady, 'userId:', userId);
     // Early check: recipient must have E2E keys
     if (recipientE2EReady === false) {
       toast.error(
