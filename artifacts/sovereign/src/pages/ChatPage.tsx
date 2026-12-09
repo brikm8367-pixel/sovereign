@@ -1212,7 +1212,7 @@ export default function ChatPage() {
                             <span className="text-sm text-muted-foreground">{t.dashboard.voiceMessage}</span>
                           </div>
                         ) : msg.content && !['📷', '🎥', '🎤'].includes(typeof msg.content === 'string' ? msg.content : '') && !isAgentDecision && !isOfferAccepted ? (
-                          <p className="whitespace-pre-wrap break-words" dir="auto">
+                          <p className="whitespace-pre-wrap break-words text-foreground" dir="auto">
                             {msg._decryptionFailed ? (
                               <span className="flex items-center gap-1.5 text-muted-foreground/60 italic text-sm">
                                 <Info className="h-3.5 w-3.5 flex-shrink-0" />
