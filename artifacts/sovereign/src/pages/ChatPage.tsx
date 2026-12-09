@@ -588,6 +588,7 @@ export default function ChatPage() {
   };
 
   const handleSend = async (text: string, voiceUrl?: string) => {
+    console.log('[DIAG] handleSend called with text:', JSON.stringify(text), 'length:', text.length, 'charCodes:', [...text].map(c => c.charCodeAt(0)));
     if (!user || !userId || (!text.trim() && !voiceUrl && !mediaPreview)) return;
 
     // Guard: manager must have a managed celebrity selected
@@ -1281,7 +1282,11 @@ export default function ChatPage() {
                 ref={inputRef}
                 placeholder={t.dashboard.typeMessage}
                 value={replyContent}
-                onChange={(e) => setReplyContent(e.target.value)}
+               onChange={(e) => {
+  const val = e.target.value;
+  console.log('[DIAG] textarea onChange:', JSON.stringify(val), 'length:', val.length, 'charCodes:', [...val].map(c => c.charCodeAt(0)));
+  setReplyContent(val);
+}}
                 rows={1}
                 className="w-full resize-none text-[15px] rounded-2xl border border-border/50 bg-card px-4 py-3 min-h-11 max-h-32 focus:outline-none focus:border-primary/50 transition-colors pr-14"
                 onKeyDown={(e) => {
