@@ -126,6 +126,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         if (lastAccountTypeRef.current !== 'manager') {
           lastAccountTypeRef.current = 'manager';
           setAccountType('manager');
+          supabase.from('profiles').update({ account_type: 'manager' }).eq('id', currentUser.id).then(() => {}, () => {});
         }
         // STEP 2C: Wrap setRole with change check
         if (lastRoleRef.current !== 'manager') {
