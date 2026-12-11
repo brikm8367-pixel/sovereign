@@ -177,7 +177,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         console.error('Error fetching profile:', profileError);
       }
 
-      const profileAccountType = (profile?.account_type as AccountType) || 'sender';
+      const profileAccountType: AccountType = 'sender';
 
       // 4. Check if user is a celebrity with active manager
       const { data: activeManagerLink, error: activeManagerError } = await supabase
@@ -251,6 +251,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       if (lastAccountTypeRef.current !== determinedAccountType) {
         lastAccountTypeRef.current = determinedAccountType;
         setAccountType(determinedAccountType);
+        supabase.from('profiles').update({ account_type: determinedAccountType }).eq('id', currentUser.id).then(() => {}, () => {});
       }
       // STEP 2C: Wrap setRole with change check
       if (lastRoleRef.current !== determinedRole) {
