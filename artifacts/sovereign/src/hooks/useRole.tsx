@@ -193,11 +193,19 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
       const isCelebrity = !!activeManagerLink && activeManagerLink.length > 0;
 
+      // NEW: Detect self-managed celebrity via deal_cards
+      const { data: celebrityDeals } = await supabase
+        .from('deal_cards')
+        .select('id')
+        .eq('celebrity_id', currentUser.id)
+        .limit(1);
+      const isCelebrityFromDeals = !!celebrityDeals && celebrityDeals.length > 0;
+
       let determinedAccountType: AccountType = 'sender';
       let determinedRole: UserRole = 'sender';
       let celebrityIds: string[] = [];
 
-      if (isCelebrity) {
+      if (isCelebrity || isCelebrityFromDeals) {
         // User is a celebrity with an active manager
         determinedAccountType = 'celebrity';
         determinedRole = 'celebrity';
