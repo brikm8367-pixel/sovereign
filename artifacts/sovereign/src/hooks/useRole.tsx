@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
 export type UserRole = 'celebrity' | 'sender' | 'manager' | 'company';
-export type AccountType = 'celebrity' | 'sender';
+export type AccountType = 'celebrity' | 'sender' | 'manager';
 
 export type ManagedCelebrity = {
   id: string;
@@ -123,9 +123,9 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         }
 
         // STEP 2E: Wrap setAccountType with change check
-        if (lastAccountTypeRef.current !== 'sender') {
-          lastAccountTypeRef.current = 'sender';
-          setAccountType('sender');
+        if (lastAccountTypeRef.current !== 'manager') {
+          lastAccountTypeRef.current = 'manager';
+          setAccountType('manager');
         }
         // STEP 2C: Wrap setRole with change check
         if (lastRoleRef.current !== 'manager') {
