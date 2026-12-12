@@ -555,7 +555,7 @@ export default function Dashboard() {
       const { data: rootMsg } = await supabase
         .from('messages')
         .select('id')
-        .is('parent_id', null)
+        .not('id', 'is', null)
         .eq('category', 'work')
         .eq('deal_id', askTalentDeal.id)
         .or(`and(sender_id.eq.${user.id},receiver_id.eq.${celebrityId}),and(sender_id.eq.${celebrityId},receiver_id.eq.${user.id})`)
