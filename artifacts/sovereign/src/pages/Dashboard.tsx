@@ -12,6 +12,7 @@ import { BottomNavigation } from '@/components/BottomNavigation';
 import { InboxSection } from '@/components/InboxSection';
 import { useTheme } from '@/hooks/useTheme';
 import { toast } from 'sonner';
+import { storeOwnMessagePlaintext } from '@/utils/e2eManager';
 import { 
   Loader2, 
   Briefcase, 
@@ -550,7 +551,7 @@ export default function Dashboard() {
       } else {
         console.warn('[Dashboard] Encryption failed for Ask Talent question:', (enc as any).reason);
       }
-      const { error: msgError } = await supabase
+      const { data: insertedMsg, error: msgError } = await supabase
         .from('messages')
         .insert({
           sender_id: user.id,
@@ -560,8 +561,11 @@ export default function Dashboard() {
           category: 'work',
           sender_role: 'manager',
           managed_celebrity_id: managedCelebrityId
-        } as any);
+        } as any).select().single();
       if (msgError) throw msgError;
+      if (insertedMsg?.id) {
+        await storeOwnMessagePlaintext(insertedMsg.id, question);
+      }
       if (roleRef.current === 'manager') {
         toast.success(isRTL ? 'تم إرسال السؤال للموهبة التي تديرها' : 'Question sent to talent you manage');
       } else {
