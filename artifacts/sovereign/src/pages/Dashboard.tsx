@@ -538,7 +538,7 @@ export default function Dashboard() {
     }
     setIsSubmittingAsk(true);
     try {
-      const celebrityId = managedCelebrityId || askTalentDeal.celebrity_id;
+      const celebrityId = askTalentDeal.celebrity_id || managedCelebrityId;
       if (!celebrityId) throw new Error('No celebrity selected');
       let localKeys = await getStoredKeysSecure(user.id);
       if (!localKeys && user) {
@@ -551,21 +551,34 @@ export default function Dashboard() {
       } else {
         console.warn('[Dashboard] Encryption failed for Ask Talent question:', (enc as any).reason);
       }
-      const { data: insertedMsg, error: msgError } = await supabase
+      let parentId = null;
+      const { data: rootMsg } = await supabase
+        .from('messages')
+        .select('id')
+        .is('parent_id', null)
+        .eq('category', 'work')
+        .eq('deal_id', askTalentDeal.id)
+        .or(`and(sender_id.eq.${user.id},receiver_id.eq.${celebrityId}),and(sender_id.eq.${celebrityId},receiver_id.eq.${user.id})`)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (rootMsg) parentId = rootMsg.id;
+      const newMsgId = crypto.randomUUID();
+      const { error: msgError } = await supabase
         .from('messages')
         .insert({
+          id: newMsgId,
           sender_id: user.id,
           receiver_id: celebrityId,
           deal_id: askTalentDeal.id,
           content: contentToSend,
           category: 'work',
           sender_role: 'manager',
-          managed_celebrity_id: managedCelebrityId
-        } as any).select().single();
+          managed_celebrity_id: celebrityId,
+          parent_id: parentId
+        } as any);
       if (msgError) throw msgError;
-      if (insertedMsg?.id) {
-        await storeOwnMessagePlaintext(insertedMsg.id, question);
-      }
+      await storeOwnMessagePlaintext(newMsgId, question);
       if (roleRef.current === 'manager') {
         toast.success(isRTL ? 'تم إرسال السؤال للموهبة التي تديرها' : 'Question sent to talent you manage');
       } else {
