@@ -290,7 +290,8 @@ export default function ChatPage() {
 
     try {
       // Build OR filter with managed_celebrity_id for manager role
-      const baseOr = `and(sender_id.eq.${user.id},receiver_id.eq.${userId}),and(sender_id.eq.${userId},receiver_id.eq.${user.id})`;
+      const managedFilter = dealId ? `,and(managed_celebrity_id.eq.${userId},deal_id.eq.${dealId})` : '';
+      const baseOr = `and(sender_id.eq.${user.id},receiver_id.eq.${userId}),and(sender_id.eq.${userId},receiver_id.eq.${user.id})${managedFilter}`;
 
       let query = supabase.from('messages').select('*').or(baseOr);
 
