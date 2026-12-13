@@ -330,7 +330,7 @@ export default function ChatPage() {
             return { ...msg, content: '🔒', _decryptionFailed: true };
           } catch (decryptError) {
             console.error('[ChatPage] Decryption failed for message:', msg.id, decryptError);
-            return { ...msg, content: '🔒', _decryptionFailed: true };
+            return { ...msg, content: msg.content || '...', _decryptionFailed: true };
           }
         }
         return msg;
