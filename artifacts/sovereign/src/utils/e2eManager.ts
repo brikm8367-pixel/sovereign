@@ -339,6 +339,13 @@ export async function decryptFromSender(content: string, senderId: string, userI
     }
     console.log('[E2E-DIAG] Decrypt failed:', err?.message || err);
     console.error('[E2E] decryption_failed', err);
+    try {
+      const receiverPubKey = await getRecipientPublicKey(userId);
+      if (receiverPubKey) {
+        const plaintext = await decryptMessage(content, keys.privateKey, receiverPubKey);
+        return { success: true, plaintext };
+      }
+    } catch {}
     return { success: false, reason: 'decryption_failed' };
   }
 }
