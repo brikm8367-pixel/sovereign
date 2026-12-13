@@ -12,15 +12,8 @@ import { Loader2, Briefcase, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { validateDealCard } from '@/utils/dealValidation';
+import { storeOwnMessagePlaintext } from '@/utils/e2eManager';
 import { Badge } from '@/components/ui/badge';
-
-interface Props {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  celebrityId: string;
-  celebrityName?: string | null;
-  onSent?: () => void;
-}
 
 // ── Lookup tables with descriptions ────────────────────────────────────────────────
 const DEAL_TYPES = [
@@ -287,7 +280,8 @@ export function DealCardComposer({ open, onOpenChange, celebrityId, celebrityNam
       content:     summary,
     }).select('id').single();
 
-    if (msgErr) { setSending(false); toast.error(translate('تعذّر الإرسال', 'Could not send')); return; }
+    if (msgErr) { setSending(false); toast.error(translate('تعذر الإرسال', 'Could not send')); return; }
+    if (msg?.id) { await storeOwnMessagePlaintext(msg.id, summary); }
 
     const { error: dealErr } = await (supabase as any).from('deal_cards').insert({
       sender_id:   user.id,
@@ -303,7 +297,7 @@ export function DealCardComposer({ open, onOpenChange, celebrityId, celebrityNam
 
     setSending(false);
     if (dealErr) {
-      toast.error(translate('تعذّر إنشاء البطاقة', 'Could not create deal card'));
+      toast.error(translate('تعذر إنشاء البطاقة', 'Could not create deal card'));
       return;
     }
 
