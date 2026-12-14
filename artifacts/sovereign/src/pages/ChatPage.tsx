@@ -1181,7 +1181,7 @@ export default function ChatPage() {
                       )}>
                         {/* Deal context label for messages in a deal thread */}
                         {msg.deal_id && !isDealAccepted && !isAgentDecision && !isOfferAccepted && (
-                          <div className="absolute -top-2 left-3 right-3 -mx-3 px-3 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-t-xl text-[10px] font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                          <div className="relative mb-1 px-3 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-[10px] font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
                             <Briefcase className="h-3 w-3" />
                             {t.dashboard.regardingDeal}
                           </div>
