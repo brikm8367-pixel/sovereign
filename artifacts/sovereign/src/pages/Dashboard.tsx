@@ -563,11 +563,10 @@ export default function Dashboard() {
         .limit(1)
         .maybeSingle();
       if (rootMsg) parentId = rootMsg.id;
-      const newMsgId = crypto.randomUUID();
-      const { error: msgError } = await supabase
+      
+      const { data: insertedMsg, error: msgError } = await supabase
         .from('messages')
         .insert({
-          id: newMsgId,
           sender_id: user.id,
           receiver_id: celebrityId,
           deal_id: askTalentDeal.id,
@@ -576,9 +575,12 @@ export default function Dashboard() {
           sender_role: 'manager',
           managed_celebrity_id: celebrityId,
           parent_id: parentId
-        } as any);
+        } as any).select('id').single();
       if (msgError) throw msgError;
-      await storeOwnMessagePlaintext(newMsgId, question);
+      const officialId = insertedMsg?.id;
+      if (officialId) {
+        await storeOwnMessagePlaintext(officialId, question);
+      }
       if (roleRef.current === 'manager') {
         toast.success(isRTL ? 'تم إرسال السؤال للموهبة التي تديرها' : 'Question sent to talent you manage');
       } else {
