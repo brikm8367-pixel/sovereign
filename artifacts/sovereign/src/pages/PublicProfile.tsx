@@ -313,7 +313,15 @@ export default function PublicProfile() {
               {language === 'ar' ? 'إرسال عرض عمل' : 'Send Deal'}
             </Button>
           )}
-          {!user && (
+          {!user && profile?.account_type === 'celebrity' ? (
+            <Button
+              onClick={() => navigate('/?redirect=' + encodeURIComponent('/compose?celebrityId=' + profile.id + '&type=deal'))}
+              className="rounded-xl h-12 px-6 text-base"
+            >
+              <Sparkles className="h-5 w-5 me-2" />
+              {language === 'ar' ? 'أرسل عرض عمل' : 'Send Deal'}
+            </Button>
+          ) : !user && (
             <Button onClick={() => navigate('/')} className="rounded-xl h-12 px-6 text-base">
               <MessageCircle className="h-5 w-5 me-2" />
               {l.joinSovereign}
@@ -329,16 +337,6 @@ export default function PublicProfile() {
         </div>
 
         {/* CTA for non-logged-in visitors */}
-        {!user && (
-          <Card className="mt-6 p-5 text-center border-primary/10 bg-primary/5">
-            <Sparkles className="h-6 w-6 text-primary mx-auto mb-2" />
-            <p className="text-sm font-semibold mb-2">{l.discoverStyle}</p>
-            <Button onClick={() => navigate('/')} size="sm" className="rounded-xl">
-              {l.joinSovereign}
-            </Button>
-          </Card>
-        )}
-
         <p className="text-center text-xs text-muted-foreground mt-8">
           Sovereign — Smart Communication
         </p>
