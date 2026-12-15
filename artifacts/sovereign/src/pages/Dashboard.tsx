@@ -907,7 +907,7 @@ export default function Dashboard() {
                       showStatusBadge={false}
                     />
                     
-                    {managedCelebrityId && (
+                    {(roleRef.current === 'manager' || roleRef.current === 'celebrity') && (
                       <div className="flex items-center gap-2 pt-3 border-t border-border">
                         <Button
                           onClick={() => handleInterested(deal.id)}
@@ -926,18 +926,20 @@ export default function Dashboard() {
                           <X className="h-3.5 w-3.5 mr-1" />
                           {t.dashboard.reject}
                         </Button>
-                        <Button
-                          onClick={() => {
-                            setSelectedDealForQuestion(deal);
-                            setShowDealQuestion(deal.id);
-                          }}
-                          disabled={isProcessing}
-                          variant="outline"
-                          className="flex-1 h-11 rounded-xl border-blue-300 text-blue-600 hover:bg-blue-50 text-xs font-semibold touch-feedback"
-                        >
-                          <MessageSquare className="h-3.5 w-3.5 mr-1" />
-                          {t.dashboard.askTalent}
-                        </Button>
+                        {roleRef.current === 'manager' && (
+                          <Button
+                            onClick={() => {
+                              setSelectedDealForQuestion(deal);
+                              setShowDealQuestion(deal.id);
+                            }}
+                            disabled={isProcessing}
+                            variant="outline"
+                            className="flex-1 h-11 rounded-xl border-blue-300 text-blue-600 hover:bg-blue-50 text-xs font-semibold touch-feedback"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5 mr-1" />
+                            {t.dashboard.askTalent}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
