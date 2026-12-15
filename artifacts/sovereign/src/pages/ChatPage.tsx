@@ -92,6 +92,8 @@ export default function ChatPage() {
   const ownMessagesCacheRef = useRef<Map<string, string>>(new Map());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const isAtBottomRef = useRef<boolean>(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isMountedRef = useRef(true);
   const loadMessagesRef = useRef<(() => Promise<void>) | undefined>(undefined);
@@ -558,10 +560,10 @@ export default function ChatPage() {
     };
   }, [user?.id, userId, dealId]);
 
-  // Scroll to bottom
+  // Smart auto-scroll (scroll lock)
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    if (isAtBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages]);
 
@@ -589,6 +591,7 @@ export default function ChatPage() {
   };
 
   const handleSend = async (text: string, voiceUrl?: string) => {
+    isAtBottomRef.current = true;
     if (!user || !userId || (!text.trim() && !voiceUrl && !mediaPreview)) return;
 
     // Guard: manager must have a managed celebrity selected
@@ -1009,7 +1012,7 @@ export default function ChatPage() {
       </header>
 
       {/* Messages Area */}
-      <main className="flex-1 overflow-y-auto pt-16 pb-24 px-4 max-w-lg mx-auto w-full" ref={scrollRef}>
+      <main className="flex-1 overflow-y-auto pt-16 pb-24 px-4 max-w-lg mx-auto w-full" ref={scrollRef} onScroll={() => { const el = scrollRef.current; if (!el) return; isAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
         {/* Pinned Deal Card - Persistent at top when deal is accepted */}
         {isDealAccepted && deal && (
           <div className="sticky top-0 z-10 mb-4 bg-card/95 backdrop-blur-sm border-b border-border/50 px-4 py-3">
@@ -1245,6 +1248,7 @@ export default function ChatPage() {
             })}
           </div>
         )}
+        <div ref={messagesEndRef} />
       </main>
 
       {/* Media Preview */}
