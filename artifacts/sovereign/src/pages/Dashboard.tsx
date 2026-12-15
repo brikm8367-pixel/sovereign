@@ -244,13 +244,11 @@ export default function Dashboard() {
       return;
     }
     try {
-      const query = supabase.from('deal_cards').select('*').eq('status', 'pending');
+      let query = supabase.from('deal_cards').select('*').eq('status', 'pending');
       if (roleRef.current === 'manager' && celebId) {
-        query.eq('celebrity_id', celebId);
-      } else if (roleRef.current === 'sender') {
-        query.eq('sender_id', user.id);
+        query = query.eq('celebrity_id', celebId);
       } else {
-        query.eq('celebrity_id', user.id);
+        query = query.or(`sender_id.eq.${user.id},celebrity_id.eq.${user.id}`);
       }
       const { data, error } = await query.order('created_at', { ascending: false });
       if (error) throw error;
