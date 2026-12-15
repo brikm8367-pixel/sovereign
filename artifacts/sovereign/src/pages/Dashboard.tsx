@@ -99,7 +99,7 @@ interface Conversation {
 
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
-  const { role, managedCelebrityId, managedCelebrities, switchCelebrity, switching } = useRole();
+  const { role, managedCelebrityId, managedCelebrities, switchCelebrity, switching, refresh } = useRole();
   const { isRTL, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -385,7 +385,7 @@ export default function Dashboard() {
   }, [conversationsFromQuery]);
 
   const { data: pendingDealsFromQuery, isLoading: isLoadingPendingFromQuery } = useQuery({
-    queryKey: ['pendingDeals', user?.id, managedCelebrityId],
+    queryKey: ['pendingDeals', user?.id, managedCelebrityId, role],
     queryFn: () => fetchPendingDeals(),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
@@ -608,6 +608,7 @@ export default function Dashboard() {
           document.title = `🔔 ${isRTL ? 'عرض جديد' : 'New Offer'} - ${isRTL ? 'مباشر' : 'Directly'}`;
           toast.info(tLocal('عرض جديد', 'New offer'));
           fetchPendingDeals();
+          refresh();
         }
       )
       .on('postgres_changes',
@@ -860,7 +861,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {roleRef.current === 'manager' && (
+        {(roleRef.current === 'manager' || roleRef.current === 'celebrity') && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-base flex items-center gap-2">
