@@ -861,7 +861,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {(roleRef.current === 'manager' || roleRef.current === 'celebrity') && (
+        {(roleRef.current === 'manager' || roleRef.current === 'celebrity' || pendingDeals.some(d => d.celebrity_id === user?.id)) && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-base flex items-center gap-2">
