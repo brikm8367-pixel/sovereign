@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useRole } from '@/hooks/useRole.tsx';
@@ -146,6 +146,7 @@ export default function OffersPage() {
     AED: '🇦🇪',
     SAR: '🇸🇦',
     KWD: '🇰🇼',
+    DZD: '🇩🇿',
   };
 
   const getStatusConfig = (status: string) => {

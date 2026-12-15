@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
   Briefcase, 
@@ -55,6 +55,7 @@ const CURRENCY_FLAGS: Record<string, string> = {
   AED: '🇦🇪',
   SAR: '🇸🇦',
   KWD: '🇰🇼',
+  DZD: '🇩🇿',
 };
 
 const getStatusConfig = (status: string, isRTL: boolean) => {

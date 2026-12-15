@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+﻿import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Briefcase, ArrowRight, X, Globe, Building2, DollarSign, Calendar, FileText, Check, Shield } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -81,6 +81,7 @@ export const ComposePage = () => {
     AED: '🇦🇪',
     SAR: '🇸🇦',
     KWD: '🇰🇼',
+    DZD: '🇩🇿',
   };
 
   const CURRENCIES = [
@@ -90,6 +91,7 @@ export const ComposePage = () => {
     { value: 'AED', label: 'د.إ', flag: '🇦🇪', name: { ar: 'درهم إماراتي', en: 'UAE Dirham' } },
     { value: 'SAR', label: 'ر.س', flag: '🇸🇦', name: { ar: 'ريال سعودي', en: 'Saudi Riyal' } },
     { value: 'KWD', label: 'د.ك', flag: '🇰🇼', name: { ar: 'دينار كويتي', en: 'Kuwaiti Dinar' } },
+    { value: 'DZD', label: 'د.ج', flag: '🇩🇿', name: { ar: 'دينار جزائري', en: 'Algerian Dinar' } },
   ];
 
   const DEAL_TYPES = [
