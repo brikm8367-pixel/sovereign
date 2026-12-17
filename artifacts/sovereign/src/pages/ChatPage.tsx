@@ -510,10 +510,38 @@ export default function ChatPage() {
             }
           }
 
-          // Also trigger a full reload for consistency (mark as read, etc.)
-          if (loadMessagesRef.current) {
-            await loadMessagesRef.current();
+          // Decrypt and append directly instead of refetching all messages
+          const newMsgRaw = payload.new as Message;
+          let decryptedContent = newMsgRaw.content;
+          if (isEncryptedMessage(newMsgRaw.content)) {
+            try {
+              let res = await decryptFromSender(newMsgRaw.content, newMsgRaw.sender_id, currentUser.id);
+              if (!res.success && newMsgRaw.receiver_id && newMsgRaw.receiver_id !== newMsgRaw.sender_id) {
+                res = await decryptFromSender(newMsgRaw.content, newMsgRaw.receiver_id, currentUser.id);
+              }
+              if (res.success && res.plaintext) {
+                decryptedContent = res.plaintext;
+              } else {
+                decryptedContent = '🔒';
+              }
+            } catch {
+              decryptedContent = '🔒';
+            }
           }
+          const newMsgObj = {
+            id: newMsgRaw.id,
+            sender_id: newMsgRaw.sender_id,
+            receiver_id: newMsgRaw.receiver_id,
+            content: decryptedContent,
+            created_at: newMsgRaw.created_at,
+            deal_id: newMsgRaw.deal_id,
+            managed_celebrity_id: newMsgRaw.managed_celebrity_id,
+            sender_role: newMsgRaw.sender_role,
+          };
+          setMessages(prev => {
+            if (prev.some(m => m.id === newMsgObj.id)) return prev;
+            return [...prev, newMsgObj].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+          });
         }
       )
       .on(
@@ -785,6 +813,25 @@ export default function ChatPage() {
         await storeOwnMessagePlaintext(insertedMsg.id, contentToSend);
       }
 
+      // Optimistically append the sent message for instant UI update
+      const optimisticMsg: Message = {
+        id: insertedMsg.id,
+        sender_id: user.id,
+        receiver_id: userId,
+        content: contentToSend,
+        created_at: new Date().toISOString(),
+        is_read: false,
+        category: 'work',
+        parent_id: parentId,
+        voice_url: voiceUrl || null,
+        media_url: mediaUrl,
+        media_type: mediaType,
+        deal_id: dealId || foundDeal?.id || null,
+        sender_role: senderRole,
+        managed_celebrity_id: managedCelebrityIdField,
+      };
+      setMessages(prev => [...prev, optimisticMsg]);
+
       // Push notification - use agent's own display name for managers
       let senderName = '';
       if (role === 'manager') {
@@ -811,8 +858,6 @@ export default function ChatPage() {
       // Only clear input and reset state AFTER successful insert
       setReplyContent('');
       setShowVoice(false);
-      // Immediately refresh messages so sender sees their message instantly
-      await loadMessages();
     } catch (error) {
       console.error('Send error:', error);
       toast.error(t.dashboard.error);

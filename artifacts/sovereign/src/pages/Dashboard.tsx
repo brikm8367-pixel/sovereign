@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+﻿import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useRole } from '@/hooks/useRole.tsx';
@@ -607,7 +607,7 @@ export default function Dashboard() {
           setPendingDeals(prev => [newDeal, ...prev]);
           document.title = `🔔 ${isRTL ? 'عرض جديد' : 'New Offer'} - ${isRTL ? 'مباشر' : 'Directly'}`;
           toast.info(tLocal('عرض جديد', 'New offer'));
-          fetchPendingDeals();
+          queryClient.setQueryData(['pendingDeals', user?.id, managedCelebrityId, role], (old: Deal[] | undefined) => { if (!old) return [payload.new as Deal]; if (old.some(d => d.id === (payload.new as Deal).id)) return old; return [payload.new as Deal, ...old]; });
           refresh();
         }
       )
