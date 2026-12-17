@@ -123,13 +123,9 @@ export default function PublicProfile() {
 
   // Redirect to compose page when action=deal and profile exists
   useEffect(() => {
-    if (isDealLink && profile) {
+    if (isDealLink && profile && user) {
       const composePath = `/compose?celebrityId=${profile.id}&type=deal`;
-      if (user) {
-        navigate(composePath, { replace: true });
-      } else {
-        navigate(`/?redirect=${encodeURIComponent(composePath)}`, { replace: true });
-      }
+      navigate(composePath, { replace: true });
     }
   }, [isDealLink, profile?.id, user, navigate]);
 
@@ -203,47 +199,6 @@ export default function PublicProfile() {
     );
   }
 
-  // Show loader for deal links while redirecting
-  if (isDealLink) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (notFound) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
-        <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-4">
-          <User className="h-10 w-10 text-muted-foreground" />
-        </div>
-        <h1 className="text-2xl font-bold mb-2">{l.userNotFound}</h1>
-        <p className="text-muted-foreground mb-6">@{username?.replace(/^@/, '')}</p>
-        <Button onClick={() => navigate('/')} variant="outline" className="rounded-xl">
-          <ArrowLeft className="h-4 w-4 me-2" />
-          {l.goBack}
-        </Button>
-      </div>
-    );
-  }
-
-  if (profile && !profile.is_public && !isOwnProfile) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
-        <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-4">
-          <Lock className="h-10 w-10 text-muted-foreground" />
-        </div>
-        <h1 className="text-xl font-bold mb-1">{profile.display_name || profile.username}</h1>
-        <p className="text-sm text-muted-foreground mb-6">{l.privateProfile}</p>
-        <Button onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/home')} variant="outline" className="rounded-xl">
-          <ArrowLeft className="h-4 w-4 me-2" />
-          {l.goBack}
-        </Button>
-      </div>
-    );
-  }
-
   // Minimal non-logged-in view for conversion
   if (!user) {
     return (
@@ -311,6 +266,47 @@ export default function PublicProfile() {
         <p className="text-center text-xs text-muted-foreground mt-8">
           Sovereign — Smart Communication
         </p>
+      </div>
+    );
+  }
+
+  // Show loader for deal links while redirecting
+  if (isDealLink) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
+        <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-4">
+          <User className="h-10 w-10 text-muted-foreground" />
+        </div>
+        <h1 className="text-2xl font-bold mb-2">{l.userNotFound}</h1>
+        <p className="text-muted-foreground mb-6">@{username?.replace(/^@/, '')}</p>
+        <Button onClick={() => navigate('/')} variant="outline" className="rounded-xl">
+          <ArrowLeft className="h-4 w-4 me-2" />
+          {l.goBack}
+        </Button>
+      </div>
+    );
+  }
+
+  if (profile && !profile.is_public && !isOwnProfile) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
+        <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-4">
+          <Lock className="h-10 w-10 text-muted-foreground" />
+        </div>
+        <h1 className="text-xl font-bold mb-1">{profile.display_name || profile.username}</h1>
+        <p className="text-sm text-muted-foreground mb-6">{l.privateProfile}</p>
+        <Button onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/home')} variant="outline" className="rounded-xl">
+          <ArrowLeft className="h-4 w-4 me-2" />
+          {l.goBack}
+        </Button>
       </div>
     );
   }
