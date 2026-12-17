@@ -78,6 +78,7 @@ export default function PublicProfile() {
   const [notFound, setNotFound] = useState(false);
   const [showComposer, setShowComposer] = useState(false);
   const [showDealCard, setShowDealCard] = useState(false);
+  const [minimalLang, setMinimalLang] = useState<'en'|'ar'>('en');
   
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -239,6 +240,77 @@ export default function PublicProfile() {
           <ArrowLeft className="h-4 w-4 me-2" />
           {l.goBack}
         </Button>
+      </div>
+    );
+  }
+
+  // Minimal non-logged-in view for conversion
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
+        {/* Language toggle at top right */}
+        <div className="w-full max-w-lg flex justify-end mb-4">
+          <button
+            onClick={() => setMinimalLang(prev => prev === 'en' ? 'ar' : 'en')}
+            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {minimalLang === 'en' ? 'EN / ع' : 'ع / EN'}
+          </button>
+        </div>
+
+        <div className="text-center w-full max-w-lg">
+          {/* Avatar */}
+          <div className="relative inline-block mb-6">
+            <Avatar className="h-24 w-24 mx-auto">
+              <AvatarImage src={profile?.avatar_url || undefined} />
+              <AvatarFallback className="bg-muted text-muted-foreground text-3xl">
+                {profile?.display_name?.[0] || <User className="h-10 w-10" />}
+              </AvatarFallback>
+            </Avatar>
+          </div>
+
+          {/* Name */}
+          <h1 className="font-light tracking-tight text-4xl mb-4 text-foreground">
+            {profile?.display_name}
+          </h1>
+
+          {profile?.account_type === 'celebrity' ? (
+            <>
+              {/* Message */}
+              <p className="text-lg text-muted-foreground mb-6">
+                {minimalLang === 'en'
+                  ? `Send a professional offer to ${profile?.display_name}`
+                  : `أرسل عرضاً احترافياً إلى ${profile?.display_name}`}
+              </p>
+
+              {/* Button */}
+              <Button
+                onClick={() => navigate('/?redirect=' + encodeURIComponent('/compose?celebrityId=' + profile?.id + '&type=deal'))}
+                className="rounded-xl h-12 px-8 text-base w-full max-w-xs"
+              >
+                {minimalLang === 'en' ? 'Send Offer' : 'أرسل عرضاً'}
+              </Button>
+
+              {/* Subtext */}
+              <p className="text-sm text-muted-foreground mt-4 max-w-xs mx-auto">
+                {minimalLang === 'en'
+                  ? "You'll be able to send your offer right after signing up."
+                  : "بعد التسجيل، ستتمكن من إرسال عرضك مباشرة."}
+              </p>
+            </>
+          ) : (
+            <Button
+              onClick={() => navigate('/')}
+              className="rounded-xl h-12 px-8 text-base w-full max-w-xs mt-4"
+            >
+              {l.joinSovereign}
+            </Button>
+          )}
+        </div>
+
+        <p className="text-center text-xs text-muted-foreground mt-8">
+          Sovereign — Smart Communication
+        </p>
       </div>
     );
   }
