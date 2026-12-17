@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+﻿import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useRole } from '@/hooks/useRole.tsx';
@@ -398,7 +398,7 @@ export default function ChatPage() {
     const currentManagedCelebrityId = managedCelebrityIdRef.current;
 
     // Build filter for the conversation: messages between current user and userId
-    const filter = `or(and(sender_id.eq.${currentUser.id},receiver_id.eq.${currentUserId}),and(sender_id.eq.${currentUserId},receiver_id.eq.${currentUser.id}))`;
+    // Filter removed (invalid Realtime syntax) - client-side filtering used instead
 
     const channel = supabase
       .channel(`chat-${currentUser.id}-${currentUserId}-${currentDealId || 'all'}-${Date.now()}`)
@@ -408,7 +408,6 @@ export default function ChatPage() {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-          filter,
         },
         async (payload) => {
           // STEP 9: Guard - wait for E2E keys to be ready before processing new messages
@@ -422,15 +421,13 @@ export default function ChatPage() {
           if (!currentDealId && currentDeal && newMsg.deal_id !== currentDeal.id) return;
 
           // Check if message involves managed celebrity for managers
-          if (currentRole === 'manager' && currentManagedCelebrityId) {
-            const isManagedRelevant =
-              (newMsg.sender_id === currentUser.id && newMsg.receiver_id === currentManagedCelebrityId) ||
-              (newMsg.sender_id === currentManagedCelebrityId && newMsg.receiver_id === currentUser.id);
-            const isDirectRelevant =
-              (newMsg.sender_id === currentUser.id && newMsg.receiver_id === currentUserId) ||
-              (newMsg.sender_id === currentUserId && newMsg.receiver_id === currentUser.id);
-            if (!isManagedRelevant && !isDirectRelevant) return;
-          }
+          const isDirectRelevant =
+            (newMsg.sender_id === currentUser.id && newMsg.receiver_id === currentUserId) ||
+            (newMsg.sender_id === currentUserId && newMsg.receiver_id === currentUser.id);
+          const isManagedRelevant = currentRole === 'manager' && currentManagedCelebrityId &&
+            ((newMsg.sender_id === currentUser.id && newMsg.receiver_id === currentManagedCelebrityId) ||
+             (newMsg.sender_id === currentManagedCelebrityId && newMsg.receiver_id === currentUser.id));
+          if (!isDirectRelevant && !isManagedRelevant) return;
 
           console.log('[ChatPage] Realtime INSERT received:', newMsg.id);
 
