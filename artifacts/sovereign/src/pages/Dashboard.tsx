@@ -385,7 +385,7 @@ export default function Dashboard() {
   }, [conversationsFromQuery]);
 
   const { data: pendingDealsFromQuery, isLoading: isLoadingPendingFromQuery } = useQuery({
-    queryKey: ['pendingDeals', user?.id, managedCelebrityId, role],
+    queryKey: ['pendingDeals', user?.id, managedCelebrityId],
     queryFn: () => fetchPendingDeals(),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
@@ -437,6 +437,7 @@ export default function Dashboard() {
   const handleInterested = async (dealId: string) => {
     if (!user) return;
     setIsProcessing(true);
+    queryClient.setQueryData(['pendingDeals', user?.id, managedCelebrityId], (old: Deal[] | undefined) => (old || []).filter(d => d.id !== dealId));
     try {
       const { data: deal, error: dealError } = await supabase
         .from('deal_cards')
@@ -494,6 +495,7 @@ export default function Dashboard() {
   const handleReject = async (dealId: string) => {
     if (!user) return;
     setIsProcessing(true);
+    queryClient.setQueryData(['pendingDeals', user?.id, managedCelebrityId], (old: Deal[] | undefined) => (old || []).filter(d => d.id !== dealId));
     try {
       const { data: deal, error: dealError } = await supabase
         .from('deal_cards')
@@ -607,7 +609,7 @@ export default function Dashboard() {
           setPendingDeals(prev => [newDeal, ...prev]);
           document.title = `🔔 ${isRTL ? 'عرض جديد' : 'New Offer'} - ${isRTL ? 'مباشر' : 'Directly'}`;
           toast.info(tLocal('عرض جديد', 'New offer'));
-          queryClient.setQueryData(['pendingDeals', user?.id, managedCelebrityId, role], (old: Deal[] | undefined) => { if (!old) return [payload.new as Deal]; if (old.some(d => d.id === (payload.new as Deal).id)) return old; return [payload.new as Deal, ...old]; });
+          queryClient.setQueryData(['pendingDeals', user?.id, managedCelebrityId], (old: Deal[] | undefined) => { if (!old) return [payload.new as Deal]; if (old.some(d => d.id === (payload.new as Deal).id)) return old; return [payload.new as Deal, ...old]; });
           refresh();
         }
       )
