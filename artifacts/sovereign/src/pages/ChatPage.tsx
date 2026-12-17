@@ -431,53 +431,32 @@ export default function ChatPage() {
 
           console.log('[ChatPage] Realtime INSERT received:', newMsg.id);
 
-          // Optimistically append the new message immediately
+          // Decrypt first, then append (avoid flashing raw encrypted content)
+          let processedMsg: Message = newMsg;
+          if (isEncryptedMessage(newMsg.content)) {
+            try {
+              let res = await decryptFromSender(newMsg.content, newMsg.sender_id, currentUser.id);
+              if (!res.success && newMsg.receiver_id && newMsg.receiver_id !== newMsg.sender_id) {
+                res = await decryptFromSender(newMsg.content, newMsg.receiver_id, currentUser.id);
+              }
+              if (!res.success && newMsg.managed_celebrity_id && newMsg.managed_celebrity_id !== newMsg.sender_id) {
+                res = await decryptFromSender(newMsg.content, newMsg.managed_celebrity_id, currentUser.id);
+              }
+              if (res.success && res.plaintext) {
+                processedMsg = { ...newMsg, content: res.plaintext };
+              } else {
+                processedMsg = { ...newMsg, content: '🔒', _decryptionFailed: true };
+              }
+            } catch {
+              processedMsg = { ...newMsg, content: '🔒', _decryptionFailed: true };
+            }
+          }
+          if (processedMsg.managed_celebrity_id && !managedCelebrityProfilesRef.current.has(processedMsg.managed_celebrity_id)) {
+            await fetchManagedCelebrityProfile(processedMsg.managed_celebrity_id);
+          }
           setMessages(prev => {
-            // Avoid duplicates
-            if (prev.some(m => m.id === newMsg.id)) return prev;
-
-            // Decrypt if needed before adding
-            const addMessage = async () => {
-              let processedMsg = newMsg;
-              if (isEncryptedMessage(newMsg.content)) {
-                try {
-                  const res = await decryptFromSender(newMsg.content, newMsg.sender_id, user.id);
-                  if (res.success) {
-                    processedMsg = { ...newMsg, content: res.plaintext };
-                  } else {
-                    // Try fallback with managed_celebrity_id
-                    if (newMsg.managed_celebrity_id && newMsg.managed_celebrity_id !== newMsg.sender_id) {
-                      const fallbackRes = await decryptFromSender(newMsg.content, newMsg.managed_celebrity_id, user.id);
-                      if (fallbackRes.success) {
-                        processedMsg = { ...newMsg, content: fallbackRes.plaintext, sender_id: newMsg.managed_celebrity_id };
-                      } else {
-                        processedMsg = { ...newMsg, content: '...', _decryptionFailed: true };
-                      }
-                    } else {
-                      processedMsg = { ...newMsg, content: '...', _decryptionFailed: true };
-                    }
-                  }
-                } catch {
-                  processedMsg = { ...newMsg, content: '...', _decryptionFailed: true };
-                }
-              }
-              // Also fetch managed celebrity profile if needed
-              if (processedMsg.managed_celebrity_id && !managedCelebrityProfilesRef.current.has(processedMsg.managed_celebrity_id)) {
-                await fetchManagedCelebrityProfile(processedMsg.managed_celebrity_id);
-              }
-              setMessages(prevMsgs => {
-                if (prevMsgs.some(m => m.id === processedMsg.id)) return prevMsgs;
-                return [...prevMsgs, processedMsg].sort((a, b) =>
-                  new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-                );
-              });
-            };
-
-            // Fire and forget for decryption/profile fetch
-            addMessage();
-
-            // Return immediately with the raw message for instant UI update
-            return [...prev, newMsg].sort((a, b) =>
+            if (prev.some(m => m.id === processedMsg.id)) return prev;
+            return [...prev, processedMsg].sort((a, b) =>
               new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
             );
           });
@@ -507,38 +486,6 @@ export default function ChatPage() {
             }
           }
 
-          // Decrypt and append directly instead of refetching all messages
-          const newMsgRaw = payload.new as Message;
-          let decryptedContent = newMsgRaw.content;
-          if (isEncryptedMessage(newMsgRaw.content)) {
-            try {
-              let res = await decryptFromSender(newMsgRaw.content, newMsgRaw.sender_id, currentUser.id);
-              if (!res.success && newMsgRaw.receiver_id && newMsgRaw.receiver_id !== newMsgRaw.sender_id) {
-                res = await decryptFromSender(newMsgRaw.content, newMsgRaw.receiver_id, currentUser.id);
-              }
-              if (res.success && res.plaintext) {
-                decryptedContent = res.plaintext;
-              } else {
-                decryptedContent = '🔒';
-              }
-            } catch {
-              decryptedContent = '🔒';
-            }
-          }
-          const newMsgObj = {
-            id: newMsgRaw.id,
-            sender_id: newMsgRaw.sender_id,
-            receiver_id: newMsgRaw.receiver_id,
-            content: decryptedContent,
-            created_at: newMsgRaw.created_at,
-            deal_id: newMsgRaw.deal_id,
-            managed_celebrity_id: newMsgRaw.managed_celebrity_id,
-            sender_role: newMsgRaw.sender_role,
-          };
-          setMessages(prev => {
-            if (prev.some(m => m.id === newMsgObj.id)) return prev;
-            return [...prev, newMsgObj].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-          });
         }
       )
       .on(
