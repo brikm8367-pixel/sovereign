@@ -12,6 +12,7 @@ import { SplashScreen } from "./components/SplashScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { useAuth } from "./hooks/useAuth";
+import { registerPushNotifications } from "@/utils/pushNotifications";
 
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
@@ -53,7 +54,13 @@ const PageLoader = () => (
 );
 
 const AppRoutes = () => {
-  const { loading } = useAuth();
+  const { loading, user } = useAuth();
+
+  useEffect(() => {
+    if (user) {
+      registerPushNotifications();
+    }
+  }, [user]);
 
   if (loading) {
     return <PageLoader />;
