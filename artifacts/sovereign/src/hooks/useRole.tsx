@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
 export type UserRole = 'celebrity' | 'sender' | 'manager' | 'company';
-export type AccountType = 'celebrity' | 'sender' | 'manager';
+export type AccountType = 'celebrity' | 'sender' | 'manager' | 'company';
 
 export type ManagedCelebrity = {
   id: string;
@@ -27,8 +27,8 @@ const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
 export function RoleProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [accountType, setAccountType] = useState<AccountType>('sender');
-  const [role, setRole] = useState<UserRole>('sender');
+  const [accountType, setAccountType] = useState<AccountType>('sender' as AccountType);
+  const [role, setRole] = useState<UserRole>('sender' as UserRole);
   const [managedCelebrityId, setManagedCelebrityId] = useState<string | null>(null);
   const [managedCelebrities, setManagedCelebrities] = useState<ManagedCelebrity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,12 +57,12 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       // STEP 2C: Wrap setRole with change check
       if (lastRoleRef.current !== 'sender') {
         lastRoleRef.current = 'sender';
-        setRole('sender');
+        setRole('sender' as UserRole);
       }
       // STEP 2E: Wrap setAccountType with change check
       if (lastAccountTypeRef.current !== 'sender') {
         lastAccountTypeRef.current = 'sender';
-        setAccountType('sender');
+        setAccountType('sender' as AccountType);
       }
       // STEP 2D: Wrap setManagedCelebrityId with change check
       if (lastCelebRef.current !== null) {
@@ -125,13 +125,14 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         // STEP 2E: Wrap setAccountType with change check
         if (lastAccountTypeRef.current !== 'manager') {
           lastAccountTypeRef.current = 'manager';
-          setAccountType('manager');
-          supabase.from('profiles').update({ account_type: 'manager' }).eq('id', currentUser.id).then(() => {}, () => {});
+          setAccountType('manager' as AccountType);
+          // DB schema may not have 'manager' in account_type enum yet; cast to any for now
+          supabase.from('profiles').update({ account_type: 'manager' as any }).eq('id', currentUser.id).then(() => {}, () => {});
         }
         // STEP 2C: Wrap setRole with change check
         if (lastRoleRef.current !== 'manager') {
           lastRoleRef.current = 'manager';
-          setRole('manager');
+          setRole('manager' as UserRole);
         }
         
         // STEP 2F: Wrap setManagedCelebrities with change check
@@ -227,7 +228,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       } else {
         // Use profile account_type
         determinedAccountType = profileAccountType;
-        if (determinedAccountType === 'celebrity') {
+        if (determinedAccountType === 'celebrity' as AccountType) {
           determinedRole = 'celebrity';
           // Fetch managed celebrities for this celebrity
           const { data: celebrityManagerLinks, error: celebManagerError } = await supabase
@@ -252,12 +253,13 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       if (lastAccountTypeRef.current !== determinedAccountType) {
         lastAccountTypeRef.current = determinedAccountType;
         setAccountType(determinedAccountType);
-        supabase.from('profiles').update({ account_type: determinedAccountType }).eq('id', currentUser.id).then(() => {}, () => {});
+        // DB schema may not have all AccountType values in account_type enum yet; cast to any for now
+        supabase.from('profiles').update({ account_type: determinedAccountType as any }).eq('id', currentUser.id).then(() => {}, () => {});
       }
       // STEP 2C: Wrap setRole with change check
       if (lastRoleRef.current !== determinedRole) {
         lastRoleRef.current = determinedRole;
-        setRole(determinedRole);
+        setRole(determinedRole as UserRole);
       }
 
       // 5. Fetch managed celebrity profiles if any
@@ -320,12 +322,12 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       // STEP 2E: Wrap setAccountType with change check
       if (lastAccountTypeRef.current !== 'sender') {
         lastAccountTypeRef.current = 'sender';
-        setAccountType('sender');
+        setAccountType('sender' as AccountType);
       }
       // STEP 2C: Wrap setRole with change check
       if (lastRoleRef.current !== 'sender') {
         lastRoleRef.current = 'sender';
-        setRole('sender');
+        setRole('sender' as UserRole);
       }
       // STEP 2F: Wrap setManagedCelebrities with change check
       const key = '';

@@ -116,8 +116,10 @@ self.addEventListener("push", (event: PushEvent) => {
     badge: "/pwa-192x192.png",
     tag: data.tag || "directly-notification",
     renotify: true,
-    requireInteraction: data.requireInteraction || false,
+    requireInteraction: true,
     vibrate: data.silent ? [] : [200, 100, 200, 100, 200],
+    silent: false,
+    timestamp: Date.now(),
     actions,
     data: {
       url: data.url || "/home",

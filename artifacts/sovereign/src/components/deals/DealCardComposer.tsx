@@ -182,6 +182,14 @@ function TextareaField({ label, placeholder, value, onChange, maxLength, classNa
   );
 }
 
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  celebrityId: string;
+  celebrityName?: string;
+  onSent?: () => void;
+}
+
 export function DealCardComposer({ open, onOpenChange, celebrityId, celebrityName, onSent }: Props) {
   const { user } = useAuth();
   const { isRTL } = useLanguage();
