@@ -306,7 +306,6 @@ export default function ChatPage() {
       const { data, error } = await query.order('created_at', { ascending: true }).limit(100);
 
       if (error) throw error;
-      console.log('[ChatPage] loadMessages: query done, count =', data?.length);
 
       // Decrypt messages with individual try-catch to prevent blocking
       const decrypted = await Promise.all(((data as Message[]) || []).map(async (msg) => {
@@ -755,7 +754,6 @@ export default function ChatPage() {
       } as any).select().single();
 
       if (error) throw error;
-      console.log('[ChatPage] loadMessages: query done, count =', data?.length);
 
       // Cache the plaintext for our own message using the database-generated ID
       if (insertedMsg?.id) {
