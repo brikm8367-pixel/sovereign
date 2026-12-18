@@ -278,6 +278,7 @@ export default function ChatPage() {
   const loadMessages = useCallback(async () => {
     if (!user || !userId) return;
     // STEP 7: Guard - wait for E2E keys to be ready
+    console.log('[ChatPage] loadMessages: e2eReady =', e2eReady);
     if (e2eReady !== true) return;
 
     setIsLoading(true);

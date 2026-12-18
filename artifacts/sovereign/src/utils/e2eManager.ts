@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+﻿import { supabase } from '@/integrations/supabase/client';
 import {
   generateKeyPair,
   encryptMessage,
@@ -24,6 +24,7 @@ export type DecryptResult =
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 300;
 const OWN_MESSAGE_KEY_PREFIX = 'directly_own_msg_';
+const publicKeyCache = new Map<string, string | null>();
 
 async function withRetry<T>(fn: () => Promise<T>, retries = MAX_RETRIES): Promise<T> {
   for (let attempt = 1; attempt <= retries; attempt++) {
@@ -244,27 +245,35 @@ async function restoreCloudSessions(userId: string, password: string) {
 }
 
 export async function getRecipientPublicKey(recipientId: string): Promise<string | null> {
+  if (publicKeyCache.has(recipientId)) {
+    return publicKeyCache.get(recipientId) ?? null;
+  }
+
   try {
     const { data: profile } = await supabase.from('profiles').select('public_key').eq('id', recipientId).single();
-    if (profile?.public_key) return profile.public_key;
+    if (profile?.public_key) {
+      publicKeyCache.set(recipientId, profile.public_key);
+      return profile.public_key;
+    }
   } catch (err) {
     console.warn('[E2E] getRecipientPublicKey profiles query failed', err);
   }
   try {
-    const result = (await withRetry(() =>
-      (supabase as any)
-        .from('device_keys')
-        .select('public_key, last_seen')
-        .eq('user_id', recipientId)
-        .order('last_seen', { ascending: false })
-        .limit(1)
-        .maybeSingle()
-        .then((r: any) => r)
-    )) as any;
-    if (result?.data?.public_key) return result.data.public_key;
+    const result = await supabase
+      .from('device_keys')
+      .select('public_key, last_seen')
+      .eq('user_id', recipientId)
+      .order('last_seen', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (result?.data?.public_key) {
+      publicKeyCache.set(recipientId, result.data.public_key);
+      return result.data.public_key;
+    }
   } catch (err) {
     console.warn('[E2E] getRecipientPublicKey device_keys query failed', err);
   }
+  publicKeyCache.set(recipientId, null);
   return null;
 }
 
@@ -293,6 +302,7 @@ export async function ensureUserE2EReady(userId: string): Promise<boolean> {
       console.warn('[E2E] ensureUserE2EReady profiles query error', profileError);
     }
 
+    console.log('[E2E] ensureUserE2EReady: deviceKey=', !!deviceKey?.public_key, 'profile=', !!profile?.public_key);
     return !!profile?.public_key;
   } catch (err) {
     console.error('[E2E] ensureUserE2EReady unexpected error', err);
