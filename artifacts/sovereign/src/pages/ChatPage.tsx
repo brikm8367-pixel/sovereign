@@ -306,6 +306,7 @@ export default function ChatPage() {
       const { data, error } = await query.order('created_at', { ascending: true }).limit(100);
 
       if (error) throw error;
+      console.log('[ChatPage] loadMessages: query done, count =', data?.length);
 
       // Decrypt messages with individual try-catch to prevent blocking
       const decrypted = await Promise.all(((data as Message[]) || []).map(async (msg) => {
@@ -339,6 +340,7 @@ export default function ChatPage() {
         return msg;
       }));
 
+      console.log('[ChatPage] loadMessages: decrypt done');
       // FIX: After loading messages, if any message has managed_celebrity_id, fetch the celebrity profile for badge display
       const celebrityIds = new Set<string>();
       decrypted.forEach(msg => {
@@ -354,6 +356,7 @@ export default function ChatPage() {
       }
 
       if (isMountedRef.current) {
+        console.log('[ChatPage] loadMessages: setting messages');
         setMessages(decrypted);
         clearTimeout(loadingTimeout);
         setIsLoading(false);
@@ -752,6 +755,7 @@ export default function ChatPage() {
       } as any).select().single();
 
       if (error) throw error;
+      console.log('[ChatPage] loadMessages: query done, count =', data?.length);
 
       // Cache the plaintext for our own message using the database-generated ID
       if (insertedMsg?.id) {
