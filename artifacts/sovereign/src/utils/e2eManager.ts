@@ -69,6 +69,23 @@ export async function initE2EKeys(userId: string, password?: string): Promise<vo
       await storeKeysSecure(keys.publicKey, keys.privateKey, passphrase, userId);
     }
 
+    JSON.parse(keys.publicKey);
+    await supabase
+      .from('device_keys' as any)
+      .upsert(
+        {
+          user_id: userId,
+          device_id: getOrCreateDeviceId(),
+          public_key: keys.publicKey,
+        },
+        { onConflict: 'user_id,device_id' }
+      );
+
+    await supabase
+      .from('profiles')
+      .update({ public_key: keys.publicKey })
+      .eq('id', userId);
+
     try { const privJwk = JSON.parse(keys.privateKey); const pubJwk = JSON.parse(keys.publicKey); if (!privJwk?.d || !privJwk?.x || !privJwk?.y || !pubJwk?.x || !pubJwk?.y) { throw new Error('missing_private_components'); } const imported = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: privJwk.x, y: privJwk.y, d: privJwk.d, ext: true }, { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']); const reExported = await crypto.subtle.exportKey('jwk', imported); if (reExported.x !== pubJwk.x || reExported.y !== pubJwk.y) { throw new Error('priv_pub_mismatch'); } } catch (err) { console.error('[E2E] Key pair JWK validation failed — NOT regenerating automatically.', err); throw new Error('e2e_key_pair_corrupted'); }
 
     await withRetry(async () => {
@@ -228,6 +245,12 @@ async function restoreCloudSessions(userId: string, password: string) {
 
 export async function getRecipientPublicKey(recipientId: string): Promise<string | null> {
   try {
+    const { data: profile } = await supabase.from('profiles').select('public_key').eq('id', recipientId).single();
+    if (profile?.public_key) return profile.public_key;
+  } catch (err) {
+    console.warn('[E2E] getRecipientPublicKey profiles query failed', err);
+  }
+  try {
     const result = (await withRetry(() =>
       (supabase as any)
         .from('device_keys')
@@ -241,12 +264,6 @@ export async function getRecipientPublicKey(recipientId: string): Promise<string
     if (result?.data?.public_key) return result.data.public_key;
   } catch (err) {
     console.warn('[E2E] getRecipientPublicKey device_keys query failed', err);
-  }
-  try {
-    const { data: profile } = await supabase.from('profiles').select('public_key').eq('id', recipientId).single();
-    if (profile?.public_key) return profile.public_key;
-  } catch (err) {
-    console.warn('[E2E] getRecipientPublicKey profiles query failed', err);
   }
   return null;
 }
