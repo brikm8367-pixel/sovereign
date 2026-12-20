@@ -15,6 +15,7 @@ export type ManagedCelebrity = {
 interface RoleContextType {
   accountType: AccountType;
   role: UserRole;
+  hasManager: boolean;
   managedCelebrityId: string | null;
   managedCelebrities: ManagedCelebrity[];
   loading: boolean;
@@ -33,6 +34,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [managedCelebrities, setManagedCelebrities] = useState<ManagedCelebrity[]>([]);
   const [loading, setLoading] = useState(true);
   const [switching, setSwitching] = useState(false);
+  const [hasManager, setHasManager] = useState<boolean>(false);
   
   // Use refs to store latest values for use in callbacks without triggering re-renders
   const managedCelebrityIdRef = useRef(managedCelebrityId);
@@ -194,6 +196,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       }
 
       const isCelebrity = !!activeManagerLink && activeManagerLink.length > 0;
+      setHasManager(isCelebrity);
 
       // NEW: Detect self-managed celebrity via deal_cards
       const { data: celebrityDeals } = await supabase
@@ -395,7 +398,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   }, [refresh, user?.id]);
 
   return (
-    <RoleContext.Provider value={{
+    <RoleContext.Provider value={{hasManager,
       accountType,
       role,
       managedCelebrityId,

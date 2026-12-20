@@ -67,7 +67,7 @@ export default function ChatPage() {
   const [searchParams] = useSearchParams();
   const dealId = searchParams.get('dealId');
   const { user } = useAuth();
-  const { role, managedCelebrityId } = useRole();
+  const { role, hasManager, managedCelebrityId } = useRole();
   const { isRTL, t } = useLanguage();
   const tLocal = (ar: string, en: string) => isRTL ? ar : en;
   const navigate = useNavigate();
@@ -293,7 +293,8 @@ export default function ChatPage() {
 
     try {
       // Build OR filter with managed_celebrity_id for manager role
-      const managedFilter = dealId ? `,and(managed_celebrity_id.eq.${userId},deal_id.eq.${dealId})` : '';
+      // Delegated celebrities (hasManager === true) should not receive manager-handled messages
+      const managedFilter = hasManager ? '' : (dealId ? `,and(managed_celebrity_id.eq.${userId},deal_id.eq.${dealId})` : '');
       const baseOr = `and(sender_id.eq.${user.id},receiver_id.eq.${userId}),and(sender_id.eq.${userId},receiver_id.eq.${user.id})${managedFilter}`;
 
       let query = supabase.from('messages').select('*').or(baseOr);
@@ -424,6 +425,8 @@ export default function ChatPage() {
           if (!currentDealId && currentDeal && newMsg.deal_id !== currentDeal.id) return;
 
           // Check if message involves managed celebrity for managers
+          // Delegated celebrities (hasManager === true) should not process manager-handled messages
+          const isDelegate = hasManager && role === 'celebrity';
           const isDirectRelevant =
             (newMsg.sender_id === currentUser.id && newMsg.receiver_id === currentUserId) ||
             (newMsg.sender_id === currentUserId && newMsg.receiver_id === currentUser.id);
@@ -431,6 +434,7 @@ export default function ChatPage() {
             ((newMsg.sender_id === currentUser.id && newMsg.receiver_id === currentManagedCelebrityId) ||
              (newMsg.sender_id === currentManagedCelebrityId && newMsg.receiver_id === currentUser.id));
           if (!isDirectRelevant && !isManagedRelevant) return;
+          if (isDelegate && isManagedRelevant) return;
 
           console.log('[ChatPage] Realtime INSERT received:', newMsg.id);
 

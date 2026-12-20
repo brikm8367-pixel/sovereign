@@ -99,7 +99,7 @@ interface Conversation {
 
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
-  const { role, managedCelebrityId, managedCelebrities, switchCelebrity, switching, refresh } = useRole();
+  const { role, hasManager, managedCelebrityId, managedCelebrities, switchCelebrity, switching, refresh } = useRole();
   const { isRTL, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -235,6 +235,13 @@ export default function Dashboard() {
 
   const fetchPendingDeals = useCallback(async (celebIdOverride?: string | null) => {
     if (!user) return;
+    if (hasManager) {
+      if (isMountedRef.current && celebIdOverride === undefined) {
+        setPendingDeals([]);
+        setIsLoadingDeals(false);
+      }
+      return;
+    }
     const celebId = celebIdOverride !== undefined ? celebIdOverride : managedCelebrityId;
     if (roleRef.current === 'manager' && !celebId) {
       if (isMountedRef.current && celebIdOverride === undefined) {
@@ -605,6 +612,7 @@ export default function Dashboard() {
       .on('postgres_changes', 
         { event: 'INSERT', schema: 'public', table: 'deal_cards' },
         (payload) => {
+          if (hasManager) return;
           const newDeal = payload.new as Deal;
           setPendingDeals(prev => [newDeal, ...prev]);
           document.title = `🔔 ${isRTL ? 'عرض جديد' : 'New Offer'} - ${isRTL ? 'مباشر' : 'Directly'}`;
@@ -863,7 +871,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {(roleRef.current === 'manager' || roleRef.current === 'celebrity' || pendingDeals.some(d => d.celebrity_id === user?.id)) && (
+        {(roleRef.current === 'manager' || roleRef.current === 'celebrity' || pendingDeals.some(d => d.celebrity_id === user?.id)) && !hasManager && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-base flex items-center gap-2">

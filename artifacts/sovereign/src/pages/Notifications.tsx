@@ -40,7 +40,7 @@ interface Profile {
 
 export default function NotificationsPage() {
   const { user, loading } = useAuth();
-  const { role, managedCelebrityId } = useRole();
+  const { role, hasManager, managedCelebrityId } = useRole();
   const { isRTL } = useLanguage();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -66,8 +66,15 @@ export default function NotificationsPage() {
           .eq('category', 'work')
           .order('created_at', { ascending: false });
       } else {
-        // Current user logic: all received messages (with category filter for managers? but role is not manager here)
+        // Current user logic: all received messages
         const targetId = user.id;
+        // Delegated celebrities (hasManager === true) should not receive manager-handled deal/offer notifications
+        if (hasManager) {
+          // Skip fetching notifications - their manager handles all offers
+          setIsLoading(false);
+          setNotifications([]);
+          return;
+        }
         query = supabase
           .from('messages')
           .select('*')
@@ -137,6 +144,8 @@ export default function NotificationsPage() {
   // Realtime subscription for incoming messages
   useEffect(() => {
     if (!user) return;
+    // Delegated celebrities (hasManager === true) should not receive realtime manager-handled notifications
+    if (hasManager) return;
 
     const targetId = role === 'manager' && managedCelebrityId ? managedCelebrityId : user.id;
 
