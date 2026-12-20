@@ -22,6 +22,7 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
     const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
 
@@ -39,6 +40,11 @@ Deno.serve(async (req: Request) => {
       global: { headers: { Authorization: authHeader } },
     });
 
+    // Create admin client with service role key to bypass RLS for push_subscriptions queries
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return jsonResponse({ error: "Invalid token" }, 401);
@@ -51,7 +57,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Missing required fields" }, 400);
     }
 
-    const { data: subscriptions, error: subError } = await supabase
+    const { data: subscriptions, error: subError } = await supabaseAdmin
       .from("push_subscriptions")
       .select("endpoint, p256dh, auth")
       .eq("user_id", receiverId);
@@ -59,6 +65,36 @@ Deno.serve(async (req: Request) => {
     if (subError) {
       console.error("Error fetching subscriptions:", subError);
       return jsonResponse({ error: "Failed to fetch subscriptions" }, 500);
+    }
+
+    // Clean up expired/invalid subscriptions using admin client
+    if (subscriptions && subscriptions.length > 0) {
+      const validSubs: any[] = [];
+      for (const sub of subscriptions) {
+        try {
+          const pushSubscription = {
+            endpoint: sub.endpoint,
+            keys: {
+              p256dh: sub.p256dh,
+              auth: sub.auth,
+            },
+          };
+          await sendNotification(pushSubscription, {} as any);
+          validSubs.push(sub);
+        } catch (err: any) {
+          // Clean up invalid subscriptions (410 Gone, 404 Not Found)
+          if (err.statusCode === 410 || err.statusCode === 404) {
+            try {
+              await supabaseAdmin
+                .from("push_subscriptions")
+                .delete()
+                .eq("endpoint", sub.endpoint);
+            } catch (cleanupErr) {
+              console.error("Failed to cleanup invalid subscription:", cleanupErr);
+            }
+          }
+        }
+      }
     }
 
     if (!subscriptions || subscriptions.length === 0) {
@@ -88,14 +124,14 @@ Deno.serve(async (req: Request) => {
       data: notificationData,
       actions: [
         { action: "reply", title: "↩️ Reply" },
-        { action: "view", title: "👁️ View" },
+        { action: "view", title: "👀 View" },
       ],
       requireInteraction: true,
       vibrate: [200, 100, 200, 100, 200],
     });
 
     let sentCount = 0;
-    const sendPromises = subscriptions.map(async (sub) => {
+    const sendPromises = validSubs.map(async (sub) => {
       try {
         const pushSubscription = {
           endpoint: sub.endpoint,
@@ -112,7 +148,7 @@ Deno.serve(async (req: Request) => {
         // Clean up invalid subscriptions (410 Gone, 404 Not Found)
         if (err.statusCode === 410 || err.statusCode === 404) {
           try {
-            await supabase
+            await supabaseAdmin
               .from("push_subscriptions")
               .delete()
               .eq("endpoint", sub.endpoint);
