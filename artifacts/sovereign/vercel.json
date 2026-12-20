@@ -1,4 +1,4 @@
-{
+﻿{
   "headers": [
     {
       "source": "/(.*).html",
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "source": "/workbox-*.js",
+      "source": "/workbox-:hash.js",
       "headers": [
         {
           "key": "Cache-Control",
@@ -61,8 +61,8 @@
       "destination": "/sw.js"
     },
     {
-      "source": "/workbox-*.js",
-      "destination": "/workbox-*.js"
+      "source": "/workbox-:hash.js",
+      "destination": "/workbox-:hash.js"
     },
     {
       "source": "/(.*)",
@@ -71,3 +71,4 @@
   ],
   "outputDirectory": "dist"
 }
+
