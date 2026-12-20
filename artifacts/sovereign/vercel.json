@@ -1,4 +1,4 @@
-﻿{
+{
   "headers": [
     {
       "source": "/(.*).html",
@@ -14,16 +14,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/workbox-:hash.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },
@@ -57,18 +48,9 @@
   ],
   "rewrites": [
     {
-      "source": "/sw.js",
-      "destination": "/sw.js"
-    },
-    {
-      "source": "/workbox-:hash.js",
-      "destination": "/workbox-:hash.js"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
   "outputDirectory": "dist"
 }
-
