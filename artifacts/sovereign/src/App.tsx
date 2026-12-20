@@ -57,10 +57,10 @@ const AppRoutes = () => {
   const { loading, user } = useAuth();
 
   useEffect(() => {
-    if (user) {
+    if (!loading && user) {
       registerPushNotifications();
     }
-  }, [user]);
+  }, [loading, user]);
 
   if (loading) {
     return <PageLoader />;
