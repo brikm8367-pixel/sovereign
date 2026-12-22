@@ -224,6 +224,14 @@ export default function Auth() {
           </p>
         </div>
 
+        {/* What is Sovereign? - large prominent button */}
+        <div className="mb-8">
+          <button onClick={() => navigate('/welcome')} className="w-full h-12 mb-4 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-primary/40 bg-primary/5 px-4 text-base font-semibold text-foreground hover:border-primary hover:bg-primary/10 transition-colors">
+            <MessageSquare className="h-5 w-5 text-primary" /> What is Sovereign Deal Desk?
+          </button>
+          <p className="text-xs text-muted-foreground text-center mb-4">See how it works in 10 seconds</p>
+        </div>
+
         {/* Card */}
         <div className="bg-card rounded-2xl p-6 border border-border shadow-lg space-y-5">
           <h1 className="text-xl font-semibold text-center">
@@ -360,12 +368,7 @@ export default function Auth() {
           </div>
         </div>
 
-        <div className="mt-6 text-center">
-          <button onClick={() => navigate('/welcome')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            What is Sovereign?
-          </button>
         </div>
       </div>
-    </div>
-  );
+    );
 }
