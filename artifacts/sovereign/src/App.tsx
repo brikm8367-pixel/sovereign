@@ -69,7 +69,8 @@ const AppRoutes = () => {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
-        <Route path="/" element={<Auth />} />
+        <Route path="/" element={user ? <Dashboard /> : <Index />} />
+        <Route path="/auth" element={<Auth />} />
         <Route path="/home" element={<Dashboard />} />
         <Route path="/welcome" element={<Index />} />
         <Route path="/install" element={<Install />} />
