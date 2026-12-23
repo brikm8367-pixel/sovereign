@@ -240,7 +240,7 @@ export default function PublicProfile() {
 
               {/* Button */}
               <Button
-                onClick={() => navigate('/?redirect=' + encodeURIComponent('/compose?celebrityId=' + profile?.id + '&type=deal'))}
+                onClick={() => navigate('/auth?redirect=' + encodeURIComponent('/compose?celebrityId=' + profile?.id + '&type=deal'))}
                 className="rounded-xl h-12 px-8 text-base w-full max-w-xs"
               >
                 {minimalLang === 'en' ? 'Send Offer' : 'أرسل عرضاً'}
@@ -383,7 +383,7 @@ export default function PublicProfile() {
           )}
           {!user && profile?.account_type === 'celebrity' ? (
             <Button
-              onClick={() => navigate('/?redirect=' + encodeURIComponent('/compose?celebrityId=' + profile.id + '&type=deal'))}
+              onClick={() => navigate('/auth?redirect=' + encodeURIComponent('/compose?celebrityId=' + profile.id + '&type=deal'))}
               className="rounded-xl h-12 px-6 text-base"
             >
               <Sparkles className="h-5 w-5 me-2" />
