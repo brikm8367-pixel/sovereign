@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://sovereign-sovereign-green.vercel.app/sitemap.xml
+Sitemap: https://sovereign-deal-desk.vercel.app/sitemap.xml
