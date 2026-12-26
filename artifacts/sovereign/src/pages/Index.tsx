@@ -231,7 +231,7 @@ export default function Index() {
           <MessageSquare className="h-4 w-4" /> Get your Deal Desk
         </button>
         <p className="mt-4 text-sm text-muted-foreground">
-          Sovereign Deal Desk — private, encrypted, zero tracking.
+          <a href="/sovereign-deal-desk-guide.html" className="text-primary hover:underline">Read the full guide</a> · Sovereign Deal Desk — private, encrypted, zero tracking.
         </p>
       </div>
     </section>

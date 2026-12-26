@@ -48,7 +48,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!google.*\\.html).*)",
+      "source": "/((?!google.*\\.html|sovereign-deal-desk-guide\\.html).*)",
       "destination": "/index.html"
     }
   ],
