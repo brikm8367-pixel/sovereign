@@ -1,5 +1,4 @@
 {
-  "cleanUrls": true,
   "headers": [
     {
       "source": "/(.*).html",
@@ -48,6 +47,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/welcome",
+      "destination": "/welcome/index.html"
+    },
+    {
+      "source": "/welcome/",
+      "destination": "/welcome/index.html"
+    },
     {
       "source": "/((?!google.*\\.html|sovereign-deal-desk-guide\\.html).*)",
       "destination": "/index.html"
