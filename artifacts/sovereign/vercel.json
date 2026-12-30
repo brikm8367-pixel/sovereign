@@ -46,19 +46,26 @@
       ]
     }
   ],
-  "rewrites": [
+  "outputDirectory": "dist",
+  "routes": [
     {
-      "source": "/welcome",
-      "destination": "/welcome/index.html"
+      "src": "/",
+      "dest": "/welcome/index.html"
     },
     {
-      "source": "/welcome/",
-      "destination": "/welcome/index.html"
+      "src": "/welcome",
+      "dest": "/welcome/index.html"
     },
     {
-      "source": "/((?!google.*\\.html|sovereign-deal-desk-guide\\.html).*)",
-      "destination": "/index.html"
+      "src": "/welcome/",
+      "dest": "/welcome/index.html"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
     }
-  ],
-  "outputDirectory": "dist"
+  ]
 }
