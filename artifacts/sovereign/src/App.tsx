@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { LanguageProvider } from "./i18n/LanguageContext";
 import { AuthProvider } from "./hooks/useAuth";
 import { RoleProvider } from "./hooks/useRole.tsx";
@@ -53,6 +53,21 @@ const PageLoader = () => (
   </div>
 );
 
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) return <PageLoader />;
+
+  if (!user) {
+    const dest = location.pathname + location.search;
+    sessionStorage.setItem('redirectAfterAuth', dest);
+    return <Navigate to="/auth" replace />;
+  }
+
+  return <>{children}</>;
+};
+
 const AppRoutes = () => {
   const { loading, user } = useAuth();
 
@@ -69,28 +84,28 @@ const AppRoutes = () => {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
-        <Route path="/" element={user ? <Dashboard /> : <Index />} />
+        <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/auth" element={<Auth />} />
-        <Route path="/home" element={<Dashboard />} />
-        <Route path="/welcome" element={<Index />} />
+        <Route path="/home" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/welcome" element={<Navigate to="/home" replace />} />
         <Route path="/install" element={<Install />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/notifications" element={<Notifications />} />
-        <Route path="/admin" element={<AdminStats />} />
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute><AdminStats /></ProtectedRoute>} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsOfService />} />
         <Route path="/launch" element={<Launch />} />
         <Route path="/security" element={<Security />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/subscribe" element={<Subscribe />} />
+        <Route path="/subscribe" element={<ProtectedRoute><Subscribe /></ProtectedRoute>} />
         <Route path="/security/bounty" element={<BugBounty />} />
-        <Route path="/compose" element={<ComposePage />} />
-        <Route path="/search" element={<SearchPage />} />
-        <Route path="/offers" element={<Offers />} />
+        <Route path="/compose" element={<ProtectedRoute><ComposePage /></ProtectedRoute>} />
+        <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
+        <Route path="/offers" element={<ProtectedRoute><Offers /></ProtectedRoute>} />
         <Route path="/join-manager/:celebrityId" element={<Navigate to="/home" replace />} />
         <Route path="/m/:token" element={<RedeemManagerInvite />} />
         <Route path="/s/:slug" element={<SlugRedirect />} />
-        <Route path="/chat/:userId" element={<ChatPage />} />
+        <Route path="/chat/:userId" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
         <Route path="/:username" element={<PublicProfile />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
