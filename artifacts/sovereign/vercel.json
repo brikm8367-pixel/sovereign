@@ -49,6 +49,27 @@
   "outputDirectory": "dist",
   "routes": [
     {
+      "src": "/welcome",
+      "status": 301,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "/welcome/",
+      "status": 301,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "/welcome/index.html",
+      "status": 301,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
       "src": "/",
       "dest": "/welcome/index.html"
     },
