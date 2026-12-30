@@ -51,190 +51,210 @@
   <style>
     :root {
       --primary: #B8860B;
+      --primary-dark: #8B6508;
       --bg: #ffffff;
+      --bg-alt: #fafaf7;
       --text: #1a1a1a;
-      --muted: #666666;
-      --border: #e5e5e5;
+      --text-muted: #5c5c5c;
+      --border: #e5e5e0;
+      --radius: 0.75rem;
     }
-    *, *::before, *::after {
-      box-sizing: border-box;
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0a0a0a;
+        --bg-alt: #141414;
+        --text: #f5f5f0;
+        --text-muted: #a0a0a0;
+        --border: #2a2a2a;
+      }
     }
-    html {
-      line-height: 1.15;
-    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-size: 1rem;
       line-height: 1.65;
+      font-size: 16px;
       -webkit-font-smoothing: antialiased;
     }
+
     main {
       max-width: 720px;
       margin: 0 auto;
-      padding: 1.5rem;
+      padding: 2rem 1.25rem 3rem;
     }
+
+    header {
+      text-align: center;
+      padding: 2.5rem 0 3rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2rem;
+    }
+
     h1 {
-      font-size: 2.25rem;
-      line-height: 1.15;
+      font-size: clamp(2rem, 5vw, 2.75rem);
       font-weight: 700;
-      margin: 0 0 1rem;
-      letter-spacing: -0.01em;
-    }
-    h2 {
-      font-size: 1.5rem;
-      font-weight: 600;
-      margin: 2rem 0 1rem;
-    }
-    h3 {
-      font-size: 1.125rem;
-      font-weight: 600;
-      margin: 0 0 0.5rem;
-    }
-    p {
-      margin: 0 0 1rem;
-    }
-    .lead {
-      font-size: 1.125rem;
-      color: var(--muted);
-    }
-    a {
-      color: var(--primary);
-      text-decoration: underline;
-    }
-    a:focus-visible {
-      outline: 3px solid var(--primary);
-      outline-offset: 2px;
-    }
-    .card {
-      border: 1px solid var(--border);
-      border-radius: 0.75rem;
-      padding: 1.25rem;
-    }
-    .cards {
-      display: grid;
-      gap: 1rem;
-      margin: 0 0 1rem;
-    }
-    ol.steps {
-      counter-reset: step;
-      list-style: none;
-      padding: 0;
-      margin: 0 0 1rem;
-    }
-    ol.steps > li {
-      counter-increment: step;
-      position: relative;
-      padding-left: 3rem;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
       margin-bottom: 1.25rem;
     }
-    ol.steps > li::before {
-      content: counter(step);
-      position: absolute;
-      left: 0;
-      top: 0.15rem;
-      width: 2rem;
-      height: 2rem;
-      border-radius: 50%;
-      background: var(--primary);
-      color: #fff;
-      font-weight: 700;
-      font-size: 1rem;
-      line-height: 2rem;
-      text-align: center;
+
+    .lead {
+      font-size: clamp(1rem, 2vw, 1.125rem);
+      color: var(--text-muted);
+      max-width: 580px;
+      margin: 0 auto;
+      line-height: 1.7;
     }
-    ul.separated {
-      list-style: disc;
-      padding-left: 1.25rem;
-      margin: 0 0 1rem;
-    }
-    ul.separated > li {
+
+    section {
+      padding: 2rem 0;
       border-bottom: 1px solid var(--border);
-      padding: 0.5rem 0;
     }
-    ul.separated > li:last-child {
-      border-bottom: none;
+
+    section:last-of-type { border-bottom: none; }
+
+    h2 {
+      font-size: 1.375rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      letter-spacing: -0.01em;
     }
-    .cta {
+
+    h3 {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    h3:first-of-type { margin-top: 0; }
+
+    p { margin-bottom: 0.875rem; }
+    p:last-child { margin-bottom: 0; }
+
+    ul, ol {
+      margin: 0.875rem 0;
+      padding-left: 1.5rem;
+    }
+    ul { list-style: disc; }
+    ol { list-style: decimal; }
+
+    li {
+      margin-bottom: 0.5rem;
+      line-height: 1.6;
+    }
+    li:last-child { margin-bottom: 0; }
+
+    ul ul, ol ul, ul ol, ol ol {
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    strong { font-weight: 600; }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s ease;
+      border-bottom: 1px solid transparent;
+    }
+    a:hover {
+      color: var(--primary-dark);
+      border-bottom-color: var(--primary);
+    }
+    a:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    section:last-of-type p { line-height: 2; }
+    section:last-of-type a {
       display: inline-block;
       background: var(--primary);
-      color: #fff;
-      padding: 0.75rem 1.5rem;
+      color: #ffffff;
+      padding: 0.625rem 1.25rem;
       border-radius: 0.5rem;
-      text-decoration: none;
       font-weight: 600;
+      margin: 0.25rem 0.125rem;
+      border-bottom: none;
+      transition: background 0.15s ease, transform 0.15s ease;
     }
-    .cta:hover {
-      background: #9a7100;
+    section:last-of-type a:hover {
+      background: var(--primary-dark);
+      color: #ffffff;
+      transform: translateY(-1px);
+      border-bottom: none;
     }
-    .cta:focus-visible {
-      outline: 3px solid var(--primary);
-      outline-offset: 2px;
-    }
+
     footer {
       margin-top: 3rem;
-      padding-top: 1.5rem;
+      padding-top: 2rem;
       border-top: 1px solid var(--border);
-      color: var(--muted);
+      text-align: center;
+    }
+    footer p {
       font-size: 0.875rem;
+      color: var(--text-muted);
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0f0f0f;
-        --text: #e5e5e5;
-        --muted: #999999;
-        --border: #333333;
-      }
+
+    @media (max-width: 480px) {
+      main { padding: 1.5rem 1rem 2rem; }
+      header { padding: 2rem 0; }
+      h1 { font-size: 1.75rem; }
+      h2 { font-size: 1.25rem; }
     }
-    @media (min-width: 640px) {
-      .cards {
-        grid-template-columns: 1fr 1fr;
-      }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+      html { scroll-behavior: auto; }
     }
   </style>
 </head>
 <body>
   <main>
-    <h1>Sovereign Deal Desk</h1>
-    <p class="lead">What is Sovereign Deal Desk? A private pre-negotiation intake system.</p>
+    <header>
+      <h1>Sovereign Deal Desk</h1>
+      <p class="lead">Stop decoding brand emails. Sovereign Deal Desk helps talent managers, creators, and brands handle inbound brand offers before negotiation starts. Instead of a vague brand email to decode, the brand fills in one structured offer, and everyone sees the same details before anyone replies.</p>
+    </header>
 
     <section>
       <h2>What it is</h2>
-      <p>Sovereign Deal Desk is a private pre-negotiation intake system. A brand submits an offer as a structured Deal Card through a talent's private link. The status (Sent, Seen, Accepted, Rejected) is visible to the agent, the talent, and the brand. There is no public marketplace and no directory.</p>
+      <p>Sovereign Deal Desk is a private space for the commercial offers that arrive before negotiation begins. Instead of a vague brand email or DM, the brand fills in one structured offer, the Deal Card, through the talent's private link. The status (Sent, Seen, Accepted, Rejected) stays visible to the agent, the talent, and the brand. There is no public marketplace and no directory.</p>
     </section>
 
     <section>
       <h2>Who it is for</h2>
-      <div class="cards">
-        <div class="card">
-          <h3>Talent managers (agents)</h3>
-          <p>Manage multiple talents from one screen. Receive brand offers as Deal Cards and decide Approve, Decline, or Ask Talent.</p>
-        </div>
-        <div class="card">
-          <h3>Talents and creators</h3>
-          <p>Solo: decide directly. Represented: delegate to an agent and keep full visibility.</p>
-        </div>
-        <div class="card">
-          <h3>Brands</h3>
-          <p>Open the talent's private link, fill the Deal Card, and follow the offer status.</p>
-        </div>
-      </div>
+
+      <h3>Talent managers (agents)</h3>
+      <p>Manage multiple talents from one screen. Brand offers land as Deal Cards, and you decide <strong>Approve</strong>, <strong>Decline</strong>, or <strong>Ask Talent</strong>.</p>
+
+      <h3>Talents and creators</h3>
+      <p>Solo: decide directly. Represented: hand the inbox to an agent and keep full visibility, including the offers you pass on.</p>
+
+      <h3>Brands</h3>
+      <p>Open the talent's private link, fill in the offer, and follow where your offer stands on My Offers.</p>
     </section>
 
     <section>
       <h2>How it works</h2>
-      <ol class="steps">
-        <li>Brand fills the Deal Card through the talent's private link.</li>
-        <li>The Deal Card appears in the inbox of the agent or talent.</li>
-        <li>You decide: Approve, Decline, or Ask Talent.</li>
+      <ol>
+        <li>A brand opens the talent's private link and fills in the Deal Card.</li>
+        <li>The card lands in the inbox of the agent or talent.</li>
+        <li>You decide: <strong>Approve</strong>, <strong>Decline</strong>, or <strong>Ask Talent</strong>.</li>
       </ol>
     </section>
 
     <section>
       <h2>What a Deal Card contains</h2>
-      <ul class="separated">
+      <ul>
         <li>Company name</li>
         <li>Website</li>
         <li>Budget range</li>
@@ -251,22 +271,22 @@
 
     <section>
       <h2>The problem it solves</h2>
-      <p>Brand deals arrive as messy emails. Agents spend time decoding offers, budget, exclusivity, deliverables, and timeline, before they even know if a reply is worth their time. Sovereign Deal Desk replaces the vague message with a structured intake.</p>
+      <p>Brand deals show up as messy emails and DMs. Agents spend time figuring out the budget, exclusivity, deliverables, and timeline before they even know if a reply is worth it. Talent manager inboxes get flooded, too many DMs from brands, and the one real deal gets buried. Sovereign Deal Desk replaces the vague message with one offer in the same shape every time, so nothing slips through.</p>
     </section>
 
     <section>
       <h2>Privacy and security</h2>
-      <ul class="separated">
-        <li>End-to-end encrypted.</li>
-        <li>Zero tracking: no analytics, pixels, or ad tracking on deals or profiles.</li>
-        <li>No spam folder: offers arrive as structured Deal Cards through the talent's private link, not buried in an inbox. This is a design property, not a security guarantee.</li>
+      <ul>
+        <li><strong>End-to-end encrypted.</strong></li>
+        <li><strong>Zero tracking:</strong> no analytics, pixels, or ad tracking on deals or profiles.</li>
+        <li><strong>No spam folder:</strong> offers arrive as structured Deal Cards through the talent's private link, not buried in an inbox. This is a design property, not a security guarantee.</li>
       </ul>
     </section>
 
     <section>
       <h2>What it is not</h2>
-      <ul class="separated">
-        <li>Not a CRM. No pipeline management, invoicing, or campaign execution.</li>
+      <ul>
+        <li><strong>Not a CRM.</strong> No pipeline management, invoicing, or campaign execution.</li>
         <li>No public marketplace, no directory, no public listing.</li>
         <li>No influencer discovery or search.</li>
       </ul>
@@ -274,9 +294,10 @@
 
     <section>
       <h2>Get started</h2>
-      <p><a href="/auth" class="cta">Sign in or create an account</a> &middot; <a href="/">Back to the homepage</a> &middot; <a href="/sovereign-deal-desk-guide.html">Read the full guide</a></p>
+      <p><a href="/auth">Sign in or create an account</a> · <a href="/home">Open the app</a> · <a href="/sovereign-deal-desk-guide.html">Read the full guide</a></p>
     </section>
   </main>
+
   <footer>
     <p>Sovereign Deal Desk: inbound brand offers before negotiation, through a private link. Private by design, no public listing.</p>
   </footer>
