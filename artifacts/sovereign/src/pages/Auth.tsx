@@ -226,7 +226,7 @@ export default function Auth() {
 
         {/* What is Sovereign? - large prominent button */}
         <div className="mb-8">
-          <button onClick={() => navigate('/welcome')} className="w-full h-12 mb-4 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-primary/40 bg-primary/5 px-4 text-base font-semibold text-foreground hover:border-primary hover:bg-primary/10 transition-colors">
+          <button onClick={() => navigate('/')} className="w-full h-12 mb-4 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-primary/40 bg-primary/5 px-4 text-base font-semibold text-foreground hover:border-primary hover:bg-primary/10 transition-colors">
             <MessageSquare className="h-5 w-5 text-primary" /> What is Sovereign Deal Desk?
           </button>
           <p className="text-xs text-muted-foreground text-center mb-4">See how it works in 10 seconds</p>
