@@ -1,0 +1,63 @@
+# Sovereign — Supabase project configuration (mirror of live settings, tranche 2 draft).
+# Validate locally with the Supabase CLI before enabling GitHub production deploys.
+# Secrets (SMTP, OAuth, captcha) are intentionally NOT stored here; they live in
+# the Supabase dashboard / branch secrets only.
+
+project_id = "qgrfzukbxmwtavhhcgdi"
+
+[api]
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.pooler]
+enabled = true
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+max_client_conn = 100
+
+[db.seed]
+enabled = true
+sql_paths = []
+
+[auth]
+site_url = "https://sovereign-deal-desk.vercel.app"
+additional_redirect_urls = [
+  "https://sovereign-deal-desk.vercel.app/**",
+  "https://sovereign-sovereign-*.vercel.app/**",
+  "http://localhost:5173/**",
+  "http://127.0.0.1:5173/**",
+]
+enable_signup = true
+jwt_expiry = 3600
+enable_anonymous_sign_ins = false
+refresh_token_rotation_enabled = true
+security_refresh_token_reuse_interval = 10
+password_min_length = 6
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+
+[functions.create-manager-invite]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.manager-kill-switch]
+verify_jwt = true
+
+[functions.redeem-manager-invite]
+verify_jwt = true
+
+[functions.send-push-notification]
+verify_jwt = true
