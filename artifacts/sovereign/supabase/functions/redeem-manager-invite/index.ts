@@ -29,7 +29,6 @@ Deno.serve(async (req) => {
 
     const MAX_ATTEMPTS = 5
 
-    // Match by token (from link) or by code, must be pending + not expired + not locked.
     let query = admin
       .from('manager_invitations')
       .select('id, celebrity_id, expires_at, status, code, token, failed_attempts')
@@ -44,7 +43,6 @@ Deno.serve(async (req) => {
     if (findErr) { console.error(findErr); return json({ error: 'Lookup failed' }, 500) }
     if (!invite) return json({ error: 'Invalid or expired invitation' }, 404)
 
-    // If both token and code provided, ensure code matches; count failed tries and lock out.
     if (token && raw && invite.code.toUpperCase() !== raw.toUpperCase()) {
       const attempts = (invite.failed_attempts ?? 0) + 1
       await admin
@@ -54,6 +52,7 @@ Deno.serve(async (req) => {
           status: attempts >= MAX_ATTEMPTS ? 'revoked' : 'pending',
         })
         .eq('id', invite.id)
+        .eq('status', 'pending')
       return json({ error: 'Code does not match' }, 403)
     }
 
@@ -61,32 +60,43 @@ Deno.serve(async (req) => {
       return json({ error: "You can't manage yourself" }, 400)
     }
 
+    // Atomically claim the invitation BEFORE creating the link, so the same
+    // invitation can never be redeemed twice (even concurrently).
+    const { data: claimed, error: claimErr } = await admin
+      .from('manager_invitations')
+      .update({ status: 'used', used_by: manager.id })
+      .eq('id', invite.id)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle()
+    if (claimErr) { console.error(claimErr); return json({ error: 'Lookup failed' }, 500) }
+    if (!claimed) return json({ error: 'Invitation already used' }, 409)
 
-    // Create / reactivate the manager link.
     const { error: linkErr } = await admin
       .from('manager_links')
       .upsert(
         { celebrity_id: invite.celebrity_id, manager_id: manager.id, status: 'active' },
         { onConflict: 'celebrity_id,manager_id' },
       )
-    if (linkErr) { console.error(linkErr); return json({ error: 'Could not link manager' }, 500) }
+    if (linkErr) {
+      console.error(linkErr)
+      // Compensate: release the claim so a transient failure does not burn the invite.
+      await admin
+        .from('manager_invitations')
+        .update({ status: 'pending', used_by: null })
+        .eq('id', invite.id)
+        .eq('used_by', manager.id)
+      return json({ error: 'Could not link manager' }, 500)
+    }
 
-    // Mark invitation used.
-    await admin
-      .from('manager_invitations')
-      .update({ status: 'used', used_by: manager.id })
-      .eq('id', invite.id)
-
-    // Audit log: a new manager joined.
-    await admin.from('manager_activity_log').insert({
+    const { error: auditErr } = await admin.from('manager_activity_log').insert({
       celebrity_id: invite.celebrity_id,
       manager_id: manager.id,
       action: 'manager_joined',
       detail: 'Manager accepted invitation',
     })
+    if (auditErr) console.error(auditErr)
 
-
-    // Return celebrity info for confirmation UI.
     const { data: celeb } = await admin
       .from('profiles')
       .select('display_name, username')

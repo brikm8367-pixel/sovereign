@@ -1,0 +1,17 @@
+create index if not exists messages_sender_created_idx on public.messages (sender_id, created_at desc);
+create index if not exists messages_receiver_created_idx on public.messages (receiver_id, created_at desc);
+create index if not exists messages_deal_idx on public.messages (deal_id) where deal_id is not null;
+create index if not exists messages_parent_idx on public.messages (parent_id) where parent_id is not null;
+create index if not exists deal_cards_celebrity_status_created_idx on public.deal_cards (celebrity_id, status, created_at desc);
+create index if not exists deal_cards_sender_created_idx on public.deal_cards (sender_id, created_at desc);
+create index if not exists manager_links_manager_status_idx on public.manager_links (manager_id, status);
+create index if not exists manager_invitations_celebrity_status_expires_idx on public.manager_invitations (celebrity_id, status, expires_at);
+create unique index if not exists manager_invitations_token_key on public.manager_invitations (token) where token is not null;
+create unique index if not exists manager_invitations_code_key on public.manager_invitations (code) where code is not null;
+create index if not exists manager_activity_celebrity_created_idx on public.manager_activity_log (celebrity_id, created_at desc);
+create index if not exists manager_activity_manager_created_idx on public.manager_activity_log (manager_id, created_at desc);
+create unique index if not exists pinned_conversations_user_conversation_key on public.pinned_conversations (user_id, conversation_id);
+create index if not exists device_keys_user_idx on public.device_keys (user_id);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+create index if not exists direct_access_owner_idx on public.direct_access (owner_id);
+create index if not exists direct_access_allowed_idx on public.direct_access (allowed_user_id);
